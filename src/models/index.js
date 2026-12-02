@@ -5,4 +5,5 @@ module.exports = {
   VerificationRequest: require('./verification-request.model'),
   Review: require('./review.model'),
   Report: require('./report.model'),
+  Favorite: require('./favorite.model'),
 };

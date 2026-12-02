@@ -19,6 +19,13 @@
 .table-pagination{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:14px;color:#708077;font-size:10px}.table-pagination>span{margin-right:auto}.table-pagination .button:disabled{opacity:.45;cursor:not-allowed}
 .dash-table td small{display:block;margin-top:4px;color:#87938a;font-size:9px;font-weight:400;line-height:1.4}
 
+.favorite-toggle{min-height:34px;gap:7px;padding-inline:12px;font-size:11px}
+.favorite-toggle.is-saved{border-color:#d5a1a1;color:#a24646;background:#fffafa}
+.favorite-grid{margin-top:12px}
+.favorite-card-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.favorite-card-actions .favorite-toggle{min-height:36px}
+.profile-actions .favorite-toggle{min-height:46px}
+
 .site-footer {
   --green-dark: #134b3f;
   --green-mid: #1a7a5c;

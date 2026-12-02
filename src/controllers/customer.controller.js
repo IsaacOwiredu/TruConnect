@@ -1,4 +1,4 @@
-const { Review } = require('../models');
+const { Favorite, Review, User, Worker } = require('../models');
 const asyncHandler = require('../middleware/async-handler');
 
 const listMyReviews = asyncHandler(async (req, res) => {
@@ -20,4 +20,52 @@ const listMyReviews = asyncHandler(async (req, res) => {
   })) });
 });
 
-module.exports = { listMyReviews };
+const listMyFavorites = asyncHandler(async (req, res) => {
+  const favorites = await Favorite.find({ customer: req.user._id })
+    .sort({ createdAt: -1 })
+    .populate({
+      path: 'worker',
+      select: 'user categories skills experienceYears description location profileImagePath availability verificationStatus',
+      populate: [
+        { path: 'user', select: 'fullName role accountStatus' },
+        { path: 'categories', select: 'name slug' },
+      ],
+    })
+    .lean()
+    .exec();
+  const data = favorites.map(({ worker }) => worker)
+    .filter((worker) => worker && worker.user?.role === 'worker' && worker.user.accountStatus === 'active')
+    .map((worker) => ({
+      _id: String(worker._id),
+      fullName: worker.user.fullName,
+      categories: worker.categories || [],
+      skills: worker.skills || [],
+      experienceYears: worker.experienceYears,
+      description: worker.description,
+      location: worker.location,
+      profileImagePath: worker.profileImagePath,
+      availability: worker.availability,
+      verificationStatus: worker.verificationStatus,
+    }));
+  res.json({ data });
+});
+
+const addMyFavorite = asyncHandler(async (req, res) => {
+  const worker = await Worker.findById(req.params.workerId).select('user').lean().exec();
+  if (!worker) return res.status(404).json({ error: { code: 'WORKER_NOT_FOUND', message: 'Professional profile not found.' } });
+  const activeWorker = await User.exists({ _id: worker.user, role: 'worker', accountStatus: 'active' });
+  if (!activeWorker) return res.status(404).json({ error: { code: 'WORKER_NOT_FOUND', message: 'Professional profile not found.' } });
+  await Favorite.findOneAndUpdate(
+    { customer: req.user._id, worker: worker._id },
+    { $setOnInsert: { customer: req.user._id, worker: worker._id } },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  ).exec();
+  res.status(201).json({ data: { workerId: String(worker._id), saved: true } });
+});
+
+const removeMyFavorite = asyncHandler(async (req, res) => {
+  await Favorite.findOneAndDelete({ customer: req.user._id, worker: req.params.workerId }).exec();
+  res.json({ data: { workerId: req.params.workerId, saved: false } });
+});
+
+module.exports = { addMyFavorite, listMyFavorites, listMyReviews, removeMyFavorite };
