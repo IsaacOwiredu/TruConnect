@@ -27,7 +27,7 @@ async function sendPasswordResetEmail(email, token) {
   if (process.env.NODE_ENV === 'production' && resetUrl.protocol !== 'https:') {
     throw new Error('PUBLIC_BASE_URL must use HTTPS in production.');
   }
-
+  console.log('RESET LINK:', resetUrl.href);
   await createTransporter().sendMail({
     from: process.env.MAIL_FROM,
     to: email,
