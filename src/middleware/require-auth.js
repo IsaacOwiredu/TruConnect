@@ -1,10 +1,14 @@
 const asyncHandler = require('./async-handler');
 const { User } = require('../models');
 
+function isApiRequest(req) {
+  return req.originalUrl.startsWith('/api/');
+}
+
 const requireAuth = asyncHandler(async (req, res, next) => {
   const userId = req.session?.userId;
   if (!userId) {
-    if (req.method === 'GET' && req.accepts('html') && !req.path.startsWith('/api/')) {
+    if (req.method === 'GET' && req.accepts('html') && !isApiRequest(req)) {
       return res.redirect('/login.html');
     }
     return res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Log in to continue.' } });
@@ -13,7 +17,7 @@ const requireAuth = asyncHandler(async (req, res, next) => {
   const user = await User.findById(userId).select('_id fullName email role accountStatus sessionVersion').exec();
   if (!user || user.accountStatus !== 'active' || Number(req.session.sessionVersion || 0) !== (user.sessionVersion || 0)) {
     req.session.destroy(() => {});
-    if (req.method === 'GET' && req.accepts('html') && !req.path.startsWith('/api/')) {
+    if (req.method === 'GET' && req.accepts('html') && !isApiRequest(req)) {
       return res.redirect('/login.html');
     }
     return res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Log in to continue.' } });
