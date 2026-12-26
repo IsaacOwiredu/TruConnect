@@ -303,6 +303,20 @@
     width: auto;
 }
 
+.dash-table .category-actions > span {
+    margin-right: 8px;
+    vertical-align: middle;
+}
+
+.dash-table .category-action-button {
+    vertical-align: middle;
+    min-height: 30px;
+    padding: 5px 9px;
+    border-radius: 5px;
+    font-size: 11px;
+    margin: 0;
+}
+
 
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 :root{--ink:#193d34;--forest:#176b53;--forest-dark:#124b3d;--muted:#74827b;--paper:#f7f8f2;--white:#fff;--lime:#d8ec8b;--line:#e7ebe2;--sand:#f2efe5;--font: 'DM Sans',Arial,sans-serif;--display:'Manrope','DM Sans',Arial,sans-serif;color:var(--ink);font-family:var(--font);font-synthesis:none;text-rendering:optimizeLegibility}

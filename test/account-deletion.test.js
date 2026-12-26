@@ -53,7 +53,7 @@ test('users can delete their own account and associated data', async () => {
     database = require('../src/config/database');
     await database.connectDatabase();
     const bcrypt = require('bcrypt');
-    const { User, Worker, Favorite, Review, Report, VerificationRequest } = require('../src/models');
+    const { User, Worker, Favorite, Review, Report, VerificationRequest, EmailNotification } = require('../src/models');
     const password = 'A-test-password-12345!';
     const passwordHash = await bcrypt.hash(password, 4);
     const customer = await User.create({ fullName: 'Test Customer', email: 'customer@example.test', role: 'customer', passwordHash });
@@ -93,6 +93,13 @@ test('users can delete their own account and associated data', async () => {
     const workerSession = await login(provider.email);
     const adminSession = await login(admin.email);
     assert.equal((await call('/api/v1/auth/me', adminSession, 'DELETE', { password }, await token(adminSession))).status, 409);
+    const statusPath = '/api/v1/admin/users/' + provider._id + '/status';
+    assert.equal((await call(statusPath, adminSession, 'PATCH', { accountStatus: 'suspended' }, await token(adminSession))).status, 400);
+    assert.equal((await call(statusPath, adminSession, 'PATCH', { accountStatus: 'suspended', reason: 'Incomplete documentation' }, await token(adminSession))).status, 200);
+    const suspensionEmail = await EmailNotification.findOne({ user: provider._id }).lean();
+    assert.match(suspensionEmail.message, /Incomplete documentation/);
+    assert.equal((await call(statusPath, adminSession, 'PATCH', { accountStatus: 'active' }, await token(adminSession))).status, 200);
+    assert.equal(await EmailNotification.countDocuments({ user: provider._id }), 2);
     assert.equal((await call('/api/v1/auth/me', customerSession, 'DELETE', { password })).status, 403);
     assert.equal((await call('/api/v1/auth/me', customerSession, 'DELETE', { password: 'incorrect' }, await token(customerSession))).status, 400);
     assert.ok(await User.exists({ _id: customer._id }));

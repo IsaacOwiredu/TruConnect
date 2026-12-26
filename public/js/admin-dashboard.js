@@ -54,6 +54,17 @@
     }
   }
 
+  function suspendAccount(id, name) {
+    const reason = window.prompt('Enter the reason for suspending ' + name + '. This will be emailed to the user.');
+    if (reason === null) return;
+    if (reason.trim().length < 3 || reason.trim().length > 1000) {
+      api.message(status, 'Enter a suspension reason of 3 to 1000 characters.', true);
+      return;
+    }
+    change('/api/v1/admin/users/' + id + '/status',
+      { accountStatus: 'suspended', reason: reason.trim() }, 'Account suspended. Email notification queued.');
+  }
+
   async function loadMetrics() {
     const { data } = await api.request('/api/v1/admin/metrics');
     const values = {
@@ -178,9 +189,7 @@
         && report.targetUser.role !== 'admin') {
         actions.append(button('Suspend account', () => {
           const name = report.targetUser.fullName || 'this account';
-          if (window.confirm(`Suspend ${name}? They will lose access until an admin reactivates the account.`)) {
-            change(`/api/v1/admin/users/${report.targetUser._id}/status`, { accountStatus: 'suspended' }, 'Reported account suspended.');
-          }
+          suspendAccount(report.targetUser._id, name);
         }, 'button button-small button-outline'));
       }
       row.append(actions);
@@ -214,7 +223,10 @@
         actions.append(api.el('span', 'Your account'));
       } else {
         const nextStatus = user.accountStatus === 'active' ? 'suspended' : 'active';
-        actions.append(button(nextStatus === 'active' ? 'Reactivate' : 'Suspend', () => change(`/api/v1/admin/users/${user._id}/status`, { accountStatus: nextStatus }, `Account ${nextStatus}.`), 'button button-small button-outline'));
+        actions.append(button(nextStatus === 'active' ? 'Reactivate' : 'Suspend', () => {
+          if (nextStatus === 'suspended') return suspendAccount(user._id, user.fullName);
+          return change(`/api/v1/admin/users/${user._id}/status`, { accountStatus: 'active' }, 'Account reactivated. Email notification queued.');
+        }, 'button button-small button-outline'));
       }
       row.append(actions);
       body.append(row);
@@ -232,7 +244,8 @@
       cell(row, category.slug);
       const actions = api.el('td', undefined, 'action-cell');
       actions.append(api.el('span', category.isActive ? 'Active' : 'Inactive'));
-      actions.append(button(category.isActive ? 'Deactivate' : 'Activate', () => change(`/api/v1/admin/categories/${category._id}`, { isActive: !category.isActive }, 'Category updated.'), 'button button-small button-outline'));
+      actions.classList.add('category-actions');
+      actions.append(button(category.isActive ? 'Deactivate' : 'Activate', () => change(`/api/v1/admin/categories/${category._id}`, { isActive: !category.isActive }, 'Category updated.'), 'button button-small button-outline category-action-button'));
       row.append(actions);
       body.append(row);
     });

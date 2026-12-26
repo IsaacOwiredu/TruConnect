@@ -41,6 +41,12 @@ Authentication was checked against a temporary local MongoDB instance: customer 
 
 The last active administrator must assign another active administrator before deleting their account.
 
+### Email notifications
+
+TruConnect queues emails for account suspension and reactivation, verification decisions, review moderation, report status changes, and service category changes. Suspension requires an admin-provided reason, which is included in the email.
+
+Configure the SMTP settings described above and keep the server running to deliver queued messages. Failed deliveries are retried with increasing delays up to one hour. Notifications remain queued while SMTP is unconfigured. Email delivery depends on the configured SMTP provider.
+
 ## Phase 1 structure
 
 ### Account deletion

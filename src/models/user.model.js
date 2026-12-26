@@ -58,6 +58,7 @@ const userSchema = new mongoose.Schema({
     default: 'active',
     required: true,
   },
+  suspensionReason: { type: String, trim: true, maxlength: 1000, default: '' },
 }, { timestamps: true, strict: 'throw' });
 
 userSchema.index({ role: 1, accountStatus: 1, createdAt: -1 });

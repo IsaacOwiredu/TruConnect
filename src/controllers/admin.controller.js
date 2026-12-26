@@ -3,6 +3,7 @@ const path = require('node:path');
 const mongoose = require('mongoose');
 const { Report, Review, ServiceCategory, User, VerificationRequest, Worker } = require('../models');
 const { getPrivateDirectory } = require('../services/verification.service');
+const { notifyUser, notifyActiveUsers } = require('../services/notification.service');
 
 async function findWorkerProfileIds() {
   const workerUserIds = await User.find({ role: 'worker' }).distinct('_id').exec();
@@ -68,8 +69,16 @@ async function setUserStatus(req, res) {
     if (activeAdmins <= 1) return res.status(409).json({ error: { code: 'LAST_ACTIVE_ADMIN', message: 'The last active administrator cannot be suspended.' } });
   }
 
+  if (user.accountStatus === req.body.accountStatus) {
+    return res.json({ data: { id: String(user._id), accountStatus: user.accountStatus } });
+  }
   user.accountStatus = req.body.accountStatus;
+  user.suspensionReason = user.accountStatus === 'suspended' ? req.body.reason : '';
   await user.save();
+  await notifyUser(user._id, user.accountStatus === 'suspended' ? 'Account suspended' : 'Account reactivated',
+    user.accountStatus === 'suspended'
+      ? 'Your TruConnect account has been suspended.\nReason: ' + user.suspensionReason + '\nContact TruConnect support if you have questions.'
+      : 'Your TruConnect account has been reactivated. You can log in again.');
   return res.json({ data: { id: String(user._id), accountStatus: user.accountStatus } });
 }
 
@@ -158,6 +167,8 @@ async function reviewVerification(req, res) {
     throw error;
   }
 
+  await notifyUser(request.submittedBy, 'Verification ' + request.status,
+    'Your worker verification request was ' + request.status + '.' + (request.reviewNote ? '\nNote: ' + request.reviewNote : ''));
   return res.json({ data: { id: String(request._id), status: request.status, reviewedAt: request.reviewedAt } });
 }
 
@@ -175,10 +186,18 @@ async function listReviews(req, res) {
 async function moderateReview(req, res) {
   const review = await Review.findById(req.params.id).exec();
   if (!review) return res.status(404).json({ error: { code: 'REVIEW_NOT_FOUND', message: 'Review not found.' } });
+  const previousStatus = review.moderationStatus;
   review.moderationStatus = req.body.moderationStatus;
   review.moderatedBy = req.user._id;
   review.moderatedAt = new Date();
   await review.save();
+  if (previousStatus !== review.moderationStatus) {
+    await notifyUser(review.customer, 'Review updated', 'Your review status is now ' + review.moderationStatus + '.');
+    if (review.moderationStatus === 'approved') {
+      const worker = await Worker.findById(review.worker).select('user').lean();
+      if (worker) await notifyUser(worker.user, 'New approved review', 'A new review has been approved for your professional profile.');
+    }
+  }
   return res.json({ data: { id: String(review._id), moderationStatus: review.moderationStatus } });
 }
 
@@ -196,11 +215,16 @@ async function listReports(req, res) {
 async function updateReport(req, res) {
   const report = await Report.findById(req.params.id).select('+resolutionNote').exec();
   if (!report) return res.status(404).json({ error: { code: 'REPORT_NOT_FOUND', message: 'Report not found.' } });
+  const previousStatus = report.status;
   report.status = req.body.status;
   report.resolutionNote = req.body.resolutionNote || '';
   report.reviewedBy = req.user._id;
   report.reviewedAt = new Date();
   await report.save();
+  if (previousStatus !== report.status) {
+    await notifyUser(report.reporter, 'Report updated', 'Your report status is now ' + report.status + '.' +
+      (report.resolutionNote ? '\nNote: ' + report.resolutionNote : ''));
+  }
   return res.json({ data: { id: String(report._id), status: report.status } });
 }
 
@@ -217,10 +241,13 @@ async function createCategory(req, res) {
     icon: req.body.icon || '',
     sortOrder: req.body.sortOrder || 0,
   });
+  await notifyActiveUsers('Service category added', 'A new service category is available in the directory: ' + category.name + '.');
   return res.status(201).json({ data: category });
 }
 
 async function updateCategory(req, res) {
+  const previous = await ServiceCategory.findById(req.params.id).lean();
+  if (!previous) return res.status(404).json({ error: { code: 'CATEGORY_NOT_FOUND', message: 'Service category not found.' } });
   const category = await ServiceCategory.findByIdAndUpdate(req.params.id, {
     $set: {
       ...(req.body.name !== undefined ? { name: req.body.name } : {}),
@@ -232,6 +259,10 @@ async function updateCategory(req, res) {
     },
   }, { new: true, runValidators: true }).exec();
   if (!category) return res.status(404).json({ error: { code: 'CATEGORY_NOT_FOUND', message: 'Service category not found.' } });
+  if (['name', 'slug', 'description', 'icon', 'sortOrder', 'isActive'].some((key) => previous[key] !== category[key])) {
+    await notifyActiveUsers('Service category updated', 'The directory category ' + category.name +
+      (category.isActive ? ' has been updated.' : ' has been deactivated.'));
+  }
   return res.json({ data: category });
 }
 

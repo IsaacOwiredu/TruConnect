@@ -40,6 +40,7 @@ router.get('/users', [
 router.patch('/users/:id/status', csrfProtection, [
   param('id').isMongoId(),
   body('accountStatus').isIn(['active', 'suspended']),
+  body('reason').if(body('accountStatus').equals('suspended')).isString().trim().isLength({ min: 3, max: 1000 }).withMessage('Enter a suspension reason of 3 to 1000 characters.'),
 ], validateRequest, asyncHandler(setUserStatus));
 
 router.get('/verification-requests', [

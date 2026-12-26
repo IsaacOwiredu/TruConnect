@@ -5,6 +5,7 @@ if (dnsServers.length) dns.setServers(dnsServers);
 
 const { connectDatabase, disconnectDatabase } = require('./src/config/database');
 const createApp = require('./src/app');
+const { startNotificationDelivery } = require('./src/services/notification.service');
 
 async function connectWithRetry(attempts = 5, delayMs = 3000) {
   for (let i = 1; i <= attempts; i++) {
@@ -27,6 +28,7 @@ async function startServer() {
   }
 
   const app = createApp();
+  const stopNotifications = mongoUri ? startNotificationDelivery() : async () => {};
   const server = app.listen(port, () => {
     console.log(`TruConnect is running at http://localhost:${port}`);
   });
@@ -40,6 +42,7 @@ async function startServer() {
       }
 
       try {
+        await stopNotifications();
         await disconnectDatabase();
       } catch {
         process.exitCode = 1;

@@ -53,4 +53,14 @@ async function sendEmailVerificationEmail(email, token) {
   });
 }
 
-module.exports = { isEmailConfigured, sendEmailVerificationEmail, sendPasswordResetEmail };
+async function sendNotificationEmail(email, subject, message) {
+  if (!isEmailConfigured()) throw new Error('Email delivery is not configured.');
+  await createTransporter().sendMail({
+    from: process.env.MAIL_FROM,
+    to: email,
+    subject: 'TruConnect: ' + subject,
+    text: 'Hello,\n\n' + message + '\n\nTruConnect',
+  });
+}
+
+module.exports = { isEmailConfigured, sendEmailVerificationEmail, sendPasswordResetEmail, sendNotificationEmail };
