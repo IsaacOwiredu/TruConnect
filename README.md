@@ -39,7 +39,13 @@ Authentication endpoints: `GET /api/v1/auth/csrf`, `POST /api/v1/auth/register`,
 
 Authentication was checked against a temporary local MongoDB instance: customer and worker registration, bcrypt hashing, login, invalid-password rejection, CSRF handling, logout, session persistence, unverified-worker default, and role-specific dashboard access all passed. Atlas connectivity still requires your own connection string and network access configuration.
 
+The last active administrator must assign another active administrator before deleting their account.
+
 ## Phase 1 structure
+
+### Account deletion
+
+Customers, workers, and administrators can delete their own accounts from Account settings on their dashboard. The form requires the current password and confirmation. `DELETE /api/v1/auth/me` accepts a JSON `password` and requires an authenticated session and CSRF token. Deletion removes the account and associated profiles, favorites, reviews, reports, verification records, and stored uploads. It is permanent. Existing sessions stop working once the account is removed.
 
 ```text
 public/                  Static frontend assets

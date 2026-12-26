@@ -3,6 +3,7 @@ const { createHash, randomBytes } = require('node:crypto');
 const { User, Worker } = require('../models');
 const { publicUser, startAuthenticatedSession } = require('../services/auth.service');
 const { isEmailConfigured, sendEmailVerificationEmail, sendPasswordResetEmail } = require('../services/email.service');
+const { deleteAccount } = require('../services/account-deletion.service');
 
 const BCRYPT_COST = 12;
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
@@ -175,4 +176,16 @@ function logout(req, res, next) {
   });
 }
 
-module.exports = { currentUser, login, logout, register, requestPasswordReset, resetPassword, verifyEmail };
+async function deleteMyAccount(req, res, next) {
+  const user = await User.findById(req.user._id).select('+passwordHash').exec();
+  if (!user || !(await bcrypt.compare(req.body.password, user.passwordHash))) {
+    return res.status(400).json({ error: { code: 'PASSWORD_INCORRECT', message: 'Your password is incorrect.' } });
+  }
+  if (user.role === 'admin' && await User.countDocuments({ role: 'admin', accountStatus: 'active' }) <= 1) {
+    return res.status(409).json({ error: { code: 'LAST_ACTIVE_ADMIN', message: 'Assign another active administrator before deleting this account.' } });
+  }
+  await deleteAccount(user._id);
+  return logout(req, res, next);
+}
+
+module.exports = { currentUser, deleteMyAccount, login, logout, register, requestPasswordReset, resetPassword, verifyEmail };

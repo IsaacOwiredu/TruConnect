@@ -1,4 +1,8 @@
 const menuButton = document.querySelector('.menu-toggle');
+if (window.location.pathname.endsWith('/login.html') && new URLSearchParams(window.location.search).get('account') === 'deleted') {
+  const notice = document.querySelector('.auth-card .muted');
+  if (notice) notice.textContent = 'Your TruConnect account has been deleted.';
+}
 const siteNavigation = document.querySelector('.main-nav');
 const dashboardSidebar = document.querySelector('.dash-sidebar');
 

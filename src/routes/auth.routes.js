@@ -5,7 +5,7 @@ const authRateLimit = require('../middleware/auth-rate-limit');
 const { csrfProtection, issueCsrfToken } = require('../middleware/csrf-protection');
 const { requireAuth } = require('../middleware/require-auth');
 const validateRequest = require('../middleware/validate-request');
-const { currentUser, login, logout, register, requestPasswordReset, resetPassword, verifyEmail } = require('../controllers/auth.controller');
+const { currentUser, deleteMyAccount, login, logout, register, requestPasswordReset, resetPassword, verifyEmail } = require('../controllers/auth.controller');
 
 const router = express.Router();
 
@@ -53,6 +53,9 @@ router.post('/verify-email', authRateLimit, csrfProtection, [
   body('token').isString().isLength({ min: 40, max: 100 }).withMessage('This confirmation link is invalid.'),
 ], validateRequest, asyncHandler(verifyEmail));
 router.get('/me', requireAuth, currentUser);
+router.delete('/me', requireAuth, authRateLimit, csrfProtection, [
+  body('password').isString().withMessage('Enter your password.').bail().isByteLength({ min: 1, max: 72 }).withMessage('Enter your password.'),
+], validateRequest, asyncHandler(deleteMyAccount));
 router.post('/logout', csrfProtection, logout);
 
 module.exports = router;

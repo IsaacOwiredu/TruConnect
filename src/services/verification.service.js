@@ -23,6 +23,7 @@ async function submitVerificationRequest(userId, files, evidenceSummary = '') {
   if (worker.verificationStatus === 'verified') return { error: 'ALREADY_VERIFIED' };
   if (worker.verificationStatus === 'pending') return { error: 'REQUEST_PENDING' };
   if (!files.length) return { error: 'DOCUMENTS_REQUIRED' };
+  if (files.length > 1) return { error: 'TOO_MANY_DOCUMENTS' };
 
   const detectedFiles = files.map((file) => {
     const type = identifyFile(file.buffer);

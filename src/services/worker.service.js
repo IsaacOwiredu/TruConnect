@@ -128,6 +128,12 @@ async function findWorkerProfileForUser(userId) {
 async function updateWorkerProfile(userId, input) {
   const worker = await Worker.findOne({ user: userId }).exec();
   if (!worker) return null;
+  if (!worker.profileImagePath) {
+    const error = new Error('Upload a profile picture before saving your profile.');
+    error.statusCode = 400;
+    error.code = 'PROFILE_IMAGE_REQUIRED';
+    throw error;
+  }
 
   if (input.categories !== undefined) {
     const categoryIds = [...new Set(input.categories)];

@@ -13,7 +13,10 @@ async function submitMyVerification(req, res, next) {
       return res.status(409).json({ error: { code: result.error, message: 'A verification request is already under review.' } });
     }
     if (result.error === 'DOCUMENTS_REQUIRED') {
-      return res.status(400).json({ error: { code: result.error, message: 'Upload at least one verification document.' } });
+      return res.status(400).json({ error: { code: result.error, message: 'Upload one verification document.' } });
+    }
+    if (result.error === 'TOO_MANY_DOCUMENTS') {
+      return res.status(400).json({ error: { code: result.error, message: 'Upload only one supporting file.' } });
     }
     return res.status(201).json({ data: { id: String(result.request._id), status: result.request.status, submittedAt: result.request.createdAt } });
   } catch (error) {

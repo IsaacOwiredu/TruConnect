@@ -26,21 +26,21 @@ router.get('/', [
 
 router.get('/me', requireAuth, authorizeRoles('worker'), getMyProfile);
 router.put('/me', requireAuth, authorizeRoles('worker'), csrfProtection, [
-  body('categories').optional().isArray({ max: 5 }).withMessage('Choose up to five categories.'),
+  body('categories').isArray({ min: 1, max: 1 }).withMessage('Choose exactly one occupation.'),
   body('categories.*').optional().isMongoId().withMessage('A service category is invalid.'),
-  body('skills').optional().isArray({ max: 20 }).withMessage('Add up to 20 skills.'),
-  body('skills.*').optional().isString().trim().isLength({ min: 1, max: 80 }),
-  body('experienceYears').optional().isInt({ min: 0, max: 80 }).toInt(),
-  body('description').optional().isString().trim().isLength({ max: 2000 }),
-  body('location').optional().isObject(),
-  body('location.city').optional().isString().trim().isLength({ max: 100 }),
-  body('location.region').optional().isString().trim().isLength({ max: 100 }),
-  body('phone').optional({ values: 'falsy' }).matches(/^[+0-9\s().-]{7,30}$/).withMessage('Enter a valid phone number.'),
-  body('whatsapp').optional({ values: 'falsy' }).matches(/^[+0-9\s().-]{7,30}$/).withMessage('Enter a valid WhatsApp number.'),
-  body('availability').optional().isIn(['available', 'unavailable']),
+  body('skills').isArray({ min: 1, max: 20 }).withMessage('Add between 1 and 20 skills.'),
+  body('skills.*').isString().trim().isLength({ min: 1, max: 80 }),
+  body('experienceYears').isInt({ min: 0, max: 80 }).toInt(),
+  body('description').isString().trim().isLength({ min: 1, max: 2000 }).withMessage('Describe your services.'),
+  body('location').isObject(),
+  body('location.city').isString().trim().isLength({ min: 1, max: 100 }).withMessage('Enter your city or town.'),
+  body('location.region').isString().trim().isLength({ min: 1, max: 100 }).withMessage('Enter your region.'),
+  body('phone').isString().trim().matches(/^(?=(?:\D*\d){7})[+0-9\s().-]{7,30}$/).withMessage('Enter a valid phone number.'),
+  body('whatsapp').isString().trim().matches(/^(?=(?:\D*\d){7})[+0-9\s().-]{7,30}$/).withMessage('Enter a valid WhatsApp number.'),
+  body('availability').isIn(['available', 'unavailable']),
 ], validateRequest, asyncHandler(updateMyProfile));
 router.post('/me/profile-image', requireAuth, authorizeRoles('worker'), csrfProtection, profileImageUpload.single('profileImage'), handleProfileImageUploadError, asyncHandler(updateMyProfileImage));
-router.post('/me/verification', requireAuth, authorizeRoles('worker'), csrfProtection, verificationUpload.array('documents', 4), handleVerificationUploadError, [
+router.post('/me/verification', requireAuth, authorizeRoles('worker'), csrfProtection, verificationUpload.array('documents', 1), handleVerificationUploadError, [
   body('evidenceSummary').optional().isString().trim().isLength({ max: 1500 }),
 ], validateRequest, submitMyVerification);
 

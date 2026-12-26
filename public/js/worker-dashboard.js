@@ -9,7 +9,18 @@
   const verificationForm = document.querySelector('#verification-form');
   const verificationMessage = document.querySelector('#verification-message');
   const verificationState = document.querySelector('#worker-verification-state');
+  const saveButton = form.querySelector('button[type="submit"]');
   let profileId = '';
+  let hasPhoto = false;
+
+  function showPhoto(profile) {
+    const preview = document.querySelector('#worker-photo-preview');
+    hasPhoto = Boolean(profile.profileImagePath);
+    preview.hidden = !hasPhoto;
+    if (hasPhoto) preview.src = profile.profileImagePath;
+    else preview.removeAttribute('src');
+    saveButton.disabled = !hasPhoto;
+  }
 
   const setValue = (name, value) => {
     if (form.elements[name]) form.elements[name].value = value ?? '';
@@ -30,10 +41,12 @@
     if (initials) initials.textContent = auth.user.fullName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 
     const categorySelect = form.elements.categories;
-    categorySelect.replaceChildren(...categories.map((category) => {
+    const placeholder = api.el('option', 'Select your occupation');
+    placeholder.value = '';
+    categorySelect.replaceChildren(placeholder, ...categories.map((category) => {
       const option = api.el('option', category.name);
       option.value = category._id;
-      option.selected = profile.categories.some((item) => item._id === category._id);
+      option.selected = profile.categories[0]?._id === category._id;
       return option;
     }));
     setValue('skills', (profile.skills || []).join(', '));
@@ -46,16 +59,9 @@
     setValue('availability', profile.availability);
     verificationState.textContent = `Verification status: ${profile.verificationStatus}`;
     verificationState.dataset.status = profile.verificationStatus;
-    document.querySelector('#worker-trade-label').textContent = profile.categories.map((item) => item.name).join(', ') || 'Add your service categories';
+    document.querySelector('#worker-trade-label').textContent = profile.categories[0]?.name || 'Add your occupation';
     document.querySelector('#public-profile-link').href = `/worker-profile.html?id=${encodeURIComponent(profileId)}`;
-    const photoPreview = document.querySelector('#worker-photo-preview');
-    if (profile.profileImagePath) {
-      photoPreview.src = profile.profileImagePath;
-      photoPreview.hidden = false;
-    } else {
-      photoPreview.removeAttribute('src');
-      photoPreview.hidden = true;
-    }
+    showPhoto(profile);
     const statusStat = document.querySelector('#worker-verification-stat');
     if (statusStat) statusStat.textContent = profile.verificationStatus;
     if (profile.verificationStatus === 'verified') {
@@ -75,12 +81,22 @@
     }
   }
 
+  form.addEventListener('input', (event) => event.target.setCustomValidity(''));
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (!hasPhoto) return;
+    for (const name of ['skills', 'description', 'city', 'region']) {
+      const field = form.elements[name];
+      if (!field.value.trim() || (name === 'skills' && !field.value.split(',').some((skill) => skill.trim()))) {
+        field.setCustomValidity('Please complete this field.');
+        field.reportValidity();
+        return;
+      }
+    }
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     status.hidden = true;
-    const selectedCategories = [...form.elements.categories.selectedOptions].map((option) => option.value);
+    const selectedCategories = [form.elements.categories.value];
     const payload = {
       categories: selectedCategories,
       skills: form.elements.skills.value.split(',').map((value) => value.trim()).filter(Boolean),
@@ -98,7 +114,7 @@
     } catch (error) {
       api.message(status, error.message, true);
     } finally {
-      button.disabled = false;
+      button.disabled = !hasPhoto;
     }
   });
 
@@ -108,9 +124,9 @@
     button.disabled = true;
     photoMessage.hidden = true;
     try {
-      await api.request('/api/v1/workers/me/profile-image', { method: 'POST', body: new FormData(photoForm), csrf: true });
+      const { data: profile } = await api.request('/api/v1/workers/me/profile-image', { method: 'POST', body: new FormData(photoForm), csrf: true });
+      showPhoto(profile);
       api.message(photoMessage, 'Your profile picture was updated.');
-      await loadProfile();
       photoForm.reset();
     } catch (error) {
       api.message(photoMessage, error.message, true);
