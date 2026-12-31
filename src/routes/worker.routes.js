@@ -6,6 +6,9 @@ const { csrfProtection } = require('../middleware/csrf-protection');
 const validateRequest = require('../middleware/validate-request');
 const { getMyProfile, getWorker, getWorkerReviews, listWorkers, submitReview, updateMyProfile, updateMyProfileImage } = require('../controllers/worker.controller');
 const { reportWorker } = require('../controllers/report.controller');
+const { listNotifications, readNotifications, updateCustomerName } = require('../controllers/customer.controller');
+const { validDate } = require('../services/calendar.service');
+const { Worker } = require('../models');
 const { submitMyVerification } = require('../controllers/verification.controller');
 const { handleVerificationUploadError, verificationUpload } = require('../middleware/verification-upload');
 const { handleProfileImageUploadError, profileImageUpload } = require('../middleware/profile-image-upload');
@@ -25,6 +28,32 @@ router.get('/', [
 ], validateRequest, listWorkers);
 
 router.get('/me', requireAuth, authorizeRoles('worker'), getMyProfile);
+router.get('/me/calendar', requireAuth, authorizeRoles('worker'), asyncHandler(async (req, res) => {
+  const worker = await Worker.findOne({ user: req.user._id }).select('calendar').lean();
+  if (!worker) return res.status(404).json({ error: { message: 'Worker profile not found.' } });
+  res.json({ data: worker.calendar || { weekly: [], startHour: 9, endHour: 17, blockedDates: [] } });
+}));
+router.put('/me/calendar', requireAuth, authorizeRoles('worker'), csrfProtection, [
+  body('weekly').isArray({ max: 7 }),
+  body('weekly.*').isInt({ min: 0, max: 6 }).toInt(),
+  body('startHour').isInt({ min: 0, max: 23 }).toInt(),
+  body('endHour').isInt({ min: 1, max: 24 }).toInt(),
+  body('blockedDates').isArray({ max: 366 }),
+  body('blockedDates.*').custom(validDate),
+  body('endHour').custom((value, { req }) => value > req.body.startHour).withMessage('End time must follow start time.'),
+], validateRequest, asyncHandler(async (req, res) => {
+  const { weekly, startHour, endHour, blockedDates } = req.body;
+  const worker = await Worker.findOneAndUpdate({ user: req.user._id }, {
+    $set: { calendar: { weekly: [...new Set(weekly)], startHour, endHour, blockedDates: [...new Set(blockedDates)] } },
+  }, { returnDocument: 'after', runValidators: true }).select('calendar').lean();
+  if (!worker) return res.status(404).json({ error: { message: 'Worker profile not found.' } });
+  res.json({ data: worker.calendar });
+}));
+router.get('/me/notifications', requireAuth, authorizeRoles('worker'), listNotifications);
+router.post('/me/notifications/read', requireAuth, authorizeRoles('worker'), csrfProtection, readNotifications);
+router.patch('/me/account', requireAuth, authorizeRoles('worker'), csrfProtection, [
+  body('fullName').isString().trim().isLength({ min: 2, max: 100 }),
+], validateRequest, updateCustomerName);
 router.put('/me', requireAuth, authorizeRoles('worker'), csrfProtection, [
   body('categories').isArray({ min: 1, max: 1 }).withMessage('Choose exactly one occupation.'),
   body('categories.*').optional().isMongoId().withMessage('A service category is invalid.'),

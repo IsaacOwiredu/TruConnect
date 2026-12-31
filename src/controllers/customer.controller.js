@@ -1,4 +1,4 @@
-const { Favorite, Review, User, Worker } = require('../models');
+const { EmailNotification, Favorite, Review, User, Worker } = require('../models');
 const asyncHandler = require('../middleware/async-handler');
 
 const listMyReviews = asyncHandler(async (req, res) => {
@@ -68,4 +68,21 @@ const removeMyFavorite = asyncHandler(async (req, res) => {
   res.json({ data: { workerId: req.params.workerId, saved: false } });
 });
 
-module.exports = { addMyFavorite, listMyFavorites, listMyReviews, removeMyFavorite };
+const listNotifications = asyncHandler(async (req, res) => {
+  const items = await EmailNotification.find({ user: req.user._id })
+    .select('subject message readAt createdAt').sort({ createdAt: -1 }).limit(100).lean();
+  res.json({ data: items });
+});
+
+const readNotifications = asyncHandler(async (req, res) => {
+  await EmailNotification.updateMany({ user: req.user._id, readAt: null }, { $set: { readAt: new Date() } });
+  res.json({ data: { read: true } });
+});
+
+const updateCustomerName = asyncHandler(async (req, res) => {
+  const user = await User.findByIdAndUpdate(req.user._id, { $set: { fullName: req.body.fullName } },
+    { returnDocument: 'after', runValidators: true }).select('fullName email').lean();
+  res.json({ data: user });
+});
+
+module.exports = { addMyFavorite, listMyFavorites, listMyReviews, removeMyFavorite, listNotifications, readNotifications, updateCustomerName };

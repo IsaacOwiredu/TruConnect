@@ -41,6 +41,16 @@ Authentication was checked against a temporary local MongoDB instance: customer 
 
 The last active administrator must assign another active administrator before deleting their account.
 
+### Booking messages
+
+Customers and workers can open a conversation from a booking or the Messages section of their dashboard. Conversations refresh every five seconds while the tab is visible. New unread messages trigger an inbox notification and queue an email, with further notifications suppressed until the recipient reads the conversation.
+
+### Service bookings
+
+Customers can open a professional’s public profile and send a booking request with job details, location, and a preferred date. Customers track requests under My bookings. Workers respond under Booking requests and mark accepted jobs completed. Customers can then submit a review for moderation. Reviews remain limited to one per customer and professional.
+
+Booking requests and status changes queue email notifications. Bookings are removed when either associated account is deleted. The API is available under /api/v1/bookings.
+
 ### Email notifications
 
 TruConnect queues emails for account suspension and reactivation, verification decisions, review moderation, report status changes, and service category changes. Suspension requires an admin-provided reason, which is included in the email.

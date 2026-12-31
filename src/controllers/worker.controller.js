@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { Review, Worker } = require('../models');
+const { Booking, Review, Worker } = require('../models');
 const asyncHandler = require('../middleware/async-handler');
 const { findPublicWorker, findWorkerProfileForUser, findWorkers, listApprovedReviews, updateWorkerProfile, updateWorkerProfileImage } = require('../services/worker.service');
 
@@ -63,6 +63,8 @@ const submitReview = asyncHandler(async (req, res) => {
     .lean()
     .exec();
   if (!worker?.user) return res.status(404).json({ error: { code: 'WORKER_NOT_FOUND', message: 'Professional profile not found.' } });
+  const booking = await Booking.findOne({ customer: req.user._id, worker: worker._id, status: 'completed' }).select('_id').lean();
+  if (!booking) return res.status(403).json({ error: { code: 'COMPLETED_BOOKING_REQUIRED', message: 'Complete a booking before reviewing this professional.' } });
   const existingReview = await Review.exists({ customer: req.user._id, worker: worker._id });
   if (existingReview) {
     return res.status(409).json({ error: { code: 'REVIEW_ALREADY_SUBMITTED', message: 'You have already reviewed this professional.' } });
@@ -71,6 +73,7 @@ const submitReview = asyncHandler(async (req, res) => {
   let review;
   try {
     review = await Review.create({
+      booking: booking._id,
       customer: req.user._id,
       worker: worker._id,
       rating: req.body.rating,

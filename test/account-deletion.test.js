@@ -61,7 +61,6 @@ test('users can delete their own account and associated data', async () => {
     const admin = await User.create({ fullName: 'Test Admin', email: 'admin@example.test', role: 'admin', passwordHash });
     const worker = await Worker.create({ user: provider._id });
     await Favorite.create({ customer: customer._id, worker: worker._id });
-    await Review.create({ customer: customer._id, worker: worker._id, rating: 5, body: 'Good service.' });
     await Report.create({ reporter: customer._id, targetUser: provider._id, targetWorker: worker._id, reason: 'other', details: 'Example report details.' });
     await fs.mkdir(process.env.TRUCONNECT_PRIVATE_UPLOAD_DIR);
     const documentPath = path.join(process.env.TRUCONNECT_PRIVATE_UPLOAD_DIR, 'test.pdf');
@@ -100,6 +99,40 @@ test('users can delete their own account and associated data', async () => {
     assert.match(suspensionEmail.message, /Incomplete documentation/);
     assert.equal((await call(statusPath, adminSession, 'PATCH', { accountStatus: 'active' }, await token(adminSession))).status, 200);
     assert.equal(await EmailNotification.countDocuments({ user: provider._id }), 2);
+    const workerInbox = await call('/api/v1/workers/me/notifications', workerSession);
+    assert.equal(workerInbox.status, 200);
+    assert.equal(workerInbox.json.data.length, 2);
+    assert.equal((await call('/api/v1/workers/me/notifications/read', workerSession, 'POST', undefined, await token(workerSession))).status, 200);
+    assert.equal((await call('/api/v1/workers/me/account', workerSession, 'PATCH', { fullName: 'Updated Worker' }, await token(workerSession))).status, 200);
+    const bookingResponse = await call('/api/v1/bookings', customerSession, 'POST', {
+      workerId: String(worker._id), details: 'Repair the kitchen wiring.', location: 'Accra', preferredDate: '2099-06-15',
+    }, await token(customerSession));
+    assert.equal(bookingResponse.status, 201);
+    const bookingId = bookingResponse.json.data.id;
+    const bookingPath = '/api/v1/bookings/' + bookingId;
+    const messagePath = '/api/v1/messages/' + bookingId;
+    assert.equal((await call(messagePath, customerSession, 'POST', { body: 'Can you inspect the wiring?' }, await token(customerSession))).status, 201);
+    assert.equal((await call(messagePath, workerSession)).json.data[0].body, 'Can you inspect the wiring?');
+    assert.equal((await call('/api/v1/messages', workerSession)).json.data[0].unread, 1);
+    assert.equal((await call(messagePath + '/read', workerSession, 'POST', undefined, await token(workerSession))).status, 200);
+    assert.equal((await call('/api/v1/messages', workerSession)).json.data[0].unread, 0);
+    assert.equal((await call(bookingPath, workerSession, 'PATCH', { status: 'completed' }, await token(workerSession))).status, 409);
+    assert.equal((await call('/api/v1/bookings/mine', workerSession)).json.data[0].status, 'pending');
+    assert.equal((await call('/api/v1/bookings/mine', customerSession)).json.data[0].id, bookingId);
+    assert.equal((await call(bookingPath, workerSession, 'PATCH', { status: 'accepted' }, await token(workerSession))).status, 200);
+    assert.equal((await call(bookingPath, workerSession, 'PATCH', { status: 'completed' }, await token(workerSession))).status, 200);
+    assert.equal((await call(bookingPath + '/review', customerSession, 'POST', { rating: 5, body: 'Excellent work.' }, await token(customerSession))).status, 201);
+    assert.equal((await call(bookingPath + '/review', customerSession, 'POST', { rating: 5, body: 'Excellent work.' }, await token(customerSession))).status, 409);
+    const second = await call('/api/v1/bookings', customerSession, 'POST', {
+      workerId: String(worker._id), details: 'Inspect the outdoor wiring.', location: 'Accra', preferredDate: '2099-06-16',
+    }, await token(customerSession));
+    assert.equal(second.status, 201);
+    assert.equal((await call('/api/v1/bookings/' + second.json.data.id + '/cancel', customerSession, 'POST', undefined, await token(customerSession))).status, 200);
+    const inbox = await call('/api/v1/customer/notifications', customerSession);
+    assert.ok(inbox.json.data.length > 0);
+    assert.equal((await call('/api/v1/customer/notifications/read', customerSession, 'POST', undefined, await token(customerSession))).status, 200);
+    assert.ok((await call('/api/v1/customer/notifications', customerSession)).json.data.every((item) => item.readAt));
+    assert.equal((await call('/api/v1/customer/profile', customerSession, 'PATCH', { fullName: 'Updated Customer' }, await token(customerSession))).status, 200);
     assert.equal((await call('/api/v1/auth/me', customerSession, 'DELETE', { password })).status, 403);
     assert.equal((await call('/api/v1/auth/me', customerSession, 'DELETE', { password: 'incorrect' }, await token(customerSession))).status, 400);
     assert.ok(await User.exists({ _id: customer._id }));

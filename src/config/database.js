@@ -25,6 +25,10 @@ async function connectDatabase(uri = mongoUri) {
     autoIndex: !isProduction,
   });
 
+  // Slot reservations rely on this index in every environment.
+  await require('../models').Booking.collection.createIndex({ activeSlot: 1 }, { unique: true, sparse: true });
+  await require('../models').Booking.collection.createIndex({ activeSlot: 1 }, { unique: true, sparse: true });
+
   await require('../services/category-seed.service').seedDefaultCategories();
 
   console.info('MongoDB connection established.');

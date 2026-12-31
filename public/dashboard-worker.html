@@ -5,19 +5,54 @@
   <title>Worker dashboard — TruConnect</title>
   <link rel="stylesheet" href="/css/styles.css">
   <script src="/js/api.js" defer></script><script src="/js/main.js" defer></script><script src="/js/worker-dashboard.js" defer></script>
-<script src="/js/account-deletion.js" defer></script></head>
-<body class="dashboard-body">
+<script src="/js/account-deletion.js" defer></script><script src="/js/bookings.js" defer></script><script src="/js/worker-workspace.js" defer></script><script src="/js/messages.js" defer></script><script src="/js/calendar.js" defer></script></head>
+<body class="dashboard-body worker-workspace">
   <aside class="dash-sidebar"><a class="brand" href="/">tru<span>connect</span><i>.</i></a><p class="dash-label">WORKSPACE</p>
-    <nav><a class="dash-nav active" href="/dashboard-worker.html"><span>◫</span> Overview</a><a class="dash-nav" href="#profile"><span>◎</span> My profile</a><a class="dash-nav" href="#verification"><span>✓</span> Verification</a><a class="dash-nav" href="#reviews"><span>☆</span> Public profile</a><a class="dash-nav" href="#delete-account"><span>⚙</span> Account settings</a></nav>
+    <nav aria-label="Worker navigation">
+<a class="dash-nav active" href="#overview"><span>◫</span> Overview</a>
+<a class="dash-nav" href="#bookings"><span>▣</span> Booking requests</a>
+<a class="dash-nav" href="#profile"><span>◎</span> My profile</a>
+<a class="dash-nav" href="#calendar"><span>▦</span> Booking calendar</a>
+<a class="dash-nav" href="#availability"><span>◷</span> Working hours</a>
+<a class="dash-nav" href="#verification"><span>✓</span> Verification</a>
+<a class="dash-nav" href="#reviews"><span>☆</span> Public reviews</a>
+<a class="dash-nav" href="#notifications"><span>◉</span> Notifications</a>
+<a class="dash-nav" href="#account-settings"><span>⚙</span> Account settings</a><a class="dash-nav" href="#messages"><span>✉</span> Messages <b id="message-badge"></b></a></nav>
     <div class="sidebar-bottom"><a href="/">← Back to website</a><a href="/login.html" data-logout>Log out</a></div>
   </aside>
   <main class="dash-main">
     <header class="dash-topbar"><button class="menu-toggle dash-menu" aria-label="Open menu" aria-expanded="false">☰</button><span>Worker workspace</span><div class="dash-user"><span class="user-avatar worker-user" id="dashboard-initials">TC</span><span><strong id="dashboard-display-name">Your account</strong><small id="worker-trade-label">Professional</small></span></div></header>
     <div class="dash-content" id="worker-dashboard">
-      <div class="dash-welcome"><div><p class="eyebrow">YOUR PROFESSIONAL SPACE</p><h1 id="dashboard-greeting">Welcome back</h1><p>Keep your services and contact details up to date so customers can find you.</p></div><a class="button" href="#profile">Edit my profile <span>↗</span></a></div>
+      <div class="dash-welcome customer-welcome" id="overview"><div><p class="eyebrow">YOUR PROFESSIONAL SPACE</p><h1 id="dashboard-greeting">Welcome back</h1><p>Keep your services and contact details up to date so customers can find you.</p></div><a class="button" href="#profile">Edit my profile <span>↗</span></a></div>
       <p class="form-message" id="worker-profile-message" role="status" aria-live="polite" hidden></p>
-      <div class="dash-stats"><article><span class="stat-icon">◎</span><small>PROFILE STATUS</small><strong class="stat-word">Public</strong><span>Your listing is available in search</span></article><article><span class="stat-icon">✓</span><small>VERIFICATION</small><strong class="stat-word" id="worker-verification-stat">Loading</strong><span id="worker-verification-state">Checking your status…</span></article></div>
+      <div class="customer-stats worker-stats">
+<a href="#bookings"><small>Pending requests</small><strong id="worker-stat-pending">—</strong><span>Awaiting your response</span></a>
+<a href="#bookings"><small>Accepted jobs</small><strong id="worker-stat-accepted">—</strong><span>Ready to complete</span></a>
+<a href="#verification"><small>Verification</small><strong class="worker-stat-text" id="worker-verification-stat">Loading</strong><span id="worker-verification-state">Checking status…</span></a>
+<a href="#notifications"><small>Unread updates</small><strong id="worker-stat-notifications">—</strong><span>Your activity inbox</span></a>
+</div>
 
+      <section class="dash-panel" id="calendar" data-calendar>
+        <div class="panel-heading"><div><p class="eyebrow">Schedule</p><h2>Booking calendar</h2><p class="muted">View your jobs by date. All times are Ghana time (GMT).</p></div></div>
+        <div class="calendar-view"></div>
+      </section>
+      <section class="dash-panel" id="availability">
+        <div class="panel-heading"><div><p class="eyebrow">Schedule settings</p><h2>Working hours</h2><p class="muted">Choose the days and hours customers can request. Each slot lasts one hour.</p></div></div>
+        <form id="calendar-settings" class="dash-form">
+          <fieldset class="week-picker"><legend>Working days</legend>
+            <label><input type="checkbox" name="weekly" value="1"> Mon</label><label><input type="checkbox" name="weekly" value="2"> Tue</label>
+            <label><input type="checkbox" name="weekly" value="3"> Wed</label><label><input type="checkbox" name="weekly" value="4"> Thu</label>
+            <label><input type="checkbox" name="weekly" value="5"> Fri</label><label><input type="checkbox" name="weekly" value="6"> Sat</label>
+            <label><input type="checkbox" name="weekly" value="0"> Sun</label>
+          </fieldset>
+          <div class="form-two"><label>Start time<select name="startHour" required></select></label><label>End time<select name="endHour" required></select></label></div>
+          <label>Block a date<input type="date" id="blocked-date-input"></label>
+          <button class="button button-small button-outline" id="add-blocked-date" type="button">Add blocked date</button>
+          <div id="blocked-dates" class="blocked-dates"></div>
+          <button class="button" type="submit">Save working hours</button>
+          <p class="form-message" id="calendar-settings-message" role="status" hidden></p>
+        </form>
+      </section>
       <section class="dash-panel" id="profile"><div class="panel-heading"><div><p class="eyebrow">Your public listing</p><h2>Professional profile</h2><p class="muted">Your name and account email come from your TruConnect account.</p></div></div>
         <p class="muted">All fields are required. Upload your profile picture before saving your profile.</p>
         <form id="profile-image-form" class="dash-form compact-form"><label>Profile picture<input name="profileImage" type="file" accept="image/jpeg,image/png,image/webp" required><small>JPEG, PNG, or WebP. Maximum size 2 MB.</small></label><img id="worker-photo-preview" class="profile-photo-preview" alt="Your current profile picture" hidden><button class="button button-outline" type="submit">Upload picture</button><p class="form-message" id="profile-image-message" role="status" aria-live="polite" hidden></p></form>
@@ -41,9 +76,19 @@
         <p class="form-message" id="verification-message" role="status" aria-live="polite" hidden></p>
       </section>
 
-      <section class="dash-panel" id="reviews"><div class="panel-heading"><div><p class="eyebrow">Share your listing</p><h2>Public profile and reviews</h2><p class="muted">Customers can see approved reviews and contact you directly by phone or WhatsApp.</p></div><a class="text-link" id="public-profile-link" href="/workers.html">Find your public listing <span>↗</span></a></div></section>
-      <section class="dash-panel"><div class="panel-heading"><div><p class="eyebrow">Customer contact</p><h2>How enquiries work</h2><p class="muted">TruConnect currently connects customers through the phone and WhatsApp details on your public profile. In-app messaging is planned for a later release.</p></div></div></section>
-    <section class="dash-panel account-deletion" id="delete-account">
+      <section class="dash-panel" id="reviews"><div class="panel-heading"><div><p class="eyebrow">Share your listing</p><h2>Public profile and reviews</h2><p class="muted">Customers can see approved reviews and contact you directly by phone or WhatsApp.</p></div><a class="text-link" id="public-profile-link" href="/workers.html">View public listing <span>↗</span></a></div><div id="worker-review-list"></div><p id="worker-review-message" class="form-message" role="status"></p></section>
+      <section class="dash-panel"><div class="panel-heading"><div><p class="eyebrow">Customer contact</p><h2>How bookings work</h2><p class="muted">Customers can request a service from your profile. Respond under Booking requests or contact them through your public phone and WhatsApp details.</p></div></div></section>
+    <section class="dash-panel" id="bookings" data-booking-role="worker"><div class="panel-heading"><div><p class="eyebrow">Service bookings</p><h2>Booking requests</h2><p class="muted">Respond to requests and mark accepted jobs as completed.</p></div></div><label class="customer-filter">Filter by status <select id="booking-filter"><option value="all">All requests</option><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="completed">Completed</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select></label><p class="form-message" id="booking-list-message" role="status" aria-live="polite">Loading bookings…</p><div id="booking-list"></div></section>
+<section class="dash-panel" id="messages">
+ <div class="panel-heading"><div><p class="eyebrow">Booking conversations</p><h2>Messages</h2><p class="muted">Chat with your booking partner about job details and agreed prices.</p></div></div>
+ <p id="message-status" class="form-message" role="status"></p>
+ <div class="chat-layout"><div id="conversation-list" class="conversation-list"></div>
+ <div class="chat-room"><h3 id="chat-title">Select a conversation</h3><button id="older-messages" class="button button-small button-outline" type="button" hidden>Load earlier messages</button>
+ <div id="chat-history" class="chat-history" aria-live="polite"></div>
+ <form id="chat-form" class="dash-form" hidden><label>Message<textarea name="body" maxlength="2000" required rows="3" placeholder="Write your message"></textarea></label><button class="button" type="submit">Send message</button></form></div></div></section>
+ <section class="dash-panel" id="notifications"><div class="panel-heading"><div><p class="eyebrow">Activity inbox</p><h2>Notifications</h2><p class="muted">Booking requests, verification decisions and updates.</p></div><button class="button button-small button-outline" type="button" id="mark-read">Mark all read</button></div><p id="notification-message" class="form-message" role="status"></p><div id="notification-list"></div></section>
+<section class="dash-panel" id="account-settings"><div class="panel-heading"><div><p class="eyebrow">Your details</p><h2>Account settings</h2></div></div><form class="dash-form" id="worker-account-form"><label>Full name<input name="fullName" required minlength="2" maxlength="100" autocomplete="name"></label><label>Email address<input name="email" type="email" readonly></label><button class="button" type="submit">Save changes</button><p class="form-message" role="status" hidden></p></form></section>
+<section class="dash-panel account-deletion" id="delete-account">
   <div class="panel-heading"><div><p class="eyebrow">Account settings</p><h2>Delete account</h2><p class="muted">Permanently delete your TruConnect account and associated profile, reviews, saved professionals, reports, and verification documents. This cannot be undone.</p></div></div>
   <form class="dash-form compact-form" id="delete-account-form">
     <label>Current password<input name="password" type="password" autocomplete="current-password" required maxlength="72"></label>

@@ -21,6 +21,7 @@
       });
       if (wasSaved) savedIds.delete(workerId);
       else savedIds.add(workerId);
+      document.dispatchEvent(new CustomEvent('favorites:updated', { detail: savedIds.size }));
       setButton(button, !wasSaved);
       const card = button.closest('.worker-card');
       if (card?.closest('#customer-favorite-list') && wasSaved) card.remove();

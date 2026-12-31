@@ -1,6 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { EmailNotification, Favorite, Report, Review, User, VerificationRequest, Worker } = require('../models');
+const { Booking, EmailNotification, Favorite, Message, Report, Review, User, VerificationRequest, Worker } = require('../models');
 const { getPrivateDirectory } = require('./verification.service');
 
 async function removeStoredFile(directory, name) {
@@ -19,6 +19,10 @@ async function deleteAccount(userId) {
   // Remove dependent records before the account so a failed operation can be retried.
   await Favorite.deleteMany({ $or: [{ customer: userId }, ...(workerId ? [{ worker: workerId }] : [])] });
   await EmailNotification.deleteMany({ user: userId });
+  const bookingFilter = { $or: [{ customer: userId }, ...(workerId ? [{ worker: workerId }] : [])] };
+  const bookingIds = await Booking.find(bookingFilter).distinct('_id');
+  await Message.deleteMany({ booking: { $in: bookingIds } });
+  await Booking.deleteMany(bookingFilter);
   await Review.deleteMany({ $or: [{ customer: userId }, ...(workerId ? [{ worker: workerId }] : [])] });
   await Report.deleteMany({ $or: [{ reporter: userId }, { targetUser: userId }] });
   await Review.updateMany({ moderatedBy: userId }, { $set: { moderatedBy: null } });

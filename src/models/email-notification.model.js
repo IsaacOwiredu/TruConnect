@@ -8,6 +8,7 @@ const schema = new mongoose.Schema({
   attempts: { type: Number, default: 0 },
   leaseUntil: { type: Date, default: null },
   sentAt: { type: Date, default: null },
+  readAt: { type: Date, default: null },
 }, { timestamps: true, strict: 'throw' });
 
 module.exports = mongoose.model('EmailNotification', schema);

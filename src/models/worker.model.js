@@ -26,6 +26,12 @@ const workerSchema = new mongoose.Schema({
     enum: ['available', 'unavailable'],
     default: 'available',
   },
+  calendar: {
+    weekly: { type: [Number], default: [] },
+    startHour: { type: Number, default: 9, min: 0, max: 23 },
+    endHour: { type: Number, default: 17, min: 1, max: 24 },
+    blockedDates: { type: [String], default: [] },
+  },
   verificationStatus: {
     type: String,
     enum: ['unverified', 'pending', 'verified', 'rejected'],

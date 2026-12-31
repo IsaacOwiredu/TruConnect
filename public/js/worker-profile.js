@@ -106,13 +106,6 @@
     }
   }
 
-  document.querySelector('#review-form').addEventListener('submit', (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    handleForm(form, `/api/v1/workers/${encodeURIComponent(id)}/reviews`, {
-      rating: Number(form.elements.rating.value), body: form.elements.body.value,
-    }, document.querySelector('#review-message'), () => 'Thanks. Your review is waiting for moderation before it appears publicly.');
-  });
   document.querySelector('#report-form').addEventListener('submit', (event) => {
     event.preventDefault();
     const form = event.currentTarget;

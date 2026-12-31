@@ -7,4 +7,6 @@ module.exports = {
   Report: require('./report.model'),
   Favorite: require('./favorite.model'),
   EmailNotification: require('./email-notification.model'),
+  Booking: require('./booking.model'),
+  Message: require('./message.model'),
 };

@@ -27,7 +27,7 @@ async function deliverPendingNotifications() {
       sentAt: null,
       nextAttemptAt: { $lte: now },
       $or: [{ leaseUntil: null }, { leaseUntil: { $lte: now } }],
-    }, { $set: { leaseUntil: new Date(Date.now() + 5 * 60 * 1000) }, $inc: { attempts: 1 } }, { new: true, sort: { nextAttemptAt: 1 } });
+    }, { $set: { leaseUntil: new Date(Date.now() + 5 * 60 * 1000) }, $inc: { attempts: 1 } }, { returnDocument: 'after', sort: { nextAttemptAt: 1 } });
     if (!notification) return;
     try {
       const user = await User.findById(notification.user).select('email').lean();
