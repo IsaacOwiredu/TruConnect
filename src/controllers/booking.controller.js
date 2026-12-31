@@ -27,7 +27,8 @@ async function listBookings(req, res) {
     workerName: item.worker?.user?.fullName || 'Professional',
     workerId: item.worker?._id,
     details: item.details, location: item.location, preferredDate: item.preferredDate, slotHour: item.slotHour,
-    status: item.status, createdAt: item.createdAt,
+    status: item.status, createdAt: item.createdAt, cancellationReason: item.cancellationReason,
+    issueReason: item.issueReason, resolution: item.resolution,
     reviewed: reviewedWorkers.has(String(item.worker?._id)),
   })) });
 }
@@ -88,14 +89,15 @@ async function rescheduleBooking(req, res) {
 async function updateBooking(req, res) {
   const worker = await Worker.findOne({ user: req.user._id }).select('_id').lean();
   if (!worker) return missing(res);
-  const from = req.body.status === 'completed' ? 'accepted' : 'pending';
+  const from = { accepted: 'pending', declined: 'pending', in_progress: 'accepted', awaiting_confirmation: 'in_progress' }[req.body.status];
   const booking = await Booking.findOneAndUpdate(
     { _id: req.params.id, worker: worker._id, status: from },
-    { $set: { status: req.body.status }, ...(['declined', 'completed'].includes(req.body.status) ? { $unset: { activeSlot: 1 } } : {}) }, { returnDocument: 'after' },
+    { $set: { status: req.body.status, ...(req.body.status === 'declined' ? { cancellationReason: req.body.reason } : {}) }, ...(req.body.status === 'declined' ? { $unset: { activeSlot: 1 } } : {}) }, { returnDocument: 'after' },
   ).lean();
   if (!booking) return res.status(409).json({ error: { code: 'BOOKING_STATE_CHANGED', message: 'This booking cannot be updated in its current state.' } });
-  await notifyUser(booking.customer, 'Booking ' + booking.status,
-    'Your service booking for ' + booking.preferredDate + ' has been ' + booking.status + '. Open your customer dashboard for details.');
+  await notifyUser(booking.customer, 'Booking updated',
+    'Your booking for ' + booking.preferredDate + ' is now ' + booking.status.replaceAll('_', ' ') + '.' +
+    (booking.cancellationReason ? '\nReason: ' + booking.cancellationReason : ''));
   res.json({ data: { id: booking._id, status: booking.status } });
 }
 
@@ -120,11 +122,34 @@ async function reviewBooking(req, res) {
 async function cancelBooking(req, res) {
   const booking = await Booking.findOneAndUpdate({
     _id: req.params.id, customer: req.user._id, status: { $in: ['pending', 'accepted'] },
-  }, { $set: { status: 'cancelled' }, $unset: { activeSlot: 1 } }, { returnDocument: 'after' }).lean();
+  }, { $set: { status: 'cancelled', cancellationReason: req.body.reason }, $unset: { activeSlot: 1 } }, { returnDocument: 'after' }).lean();
   if (!booking) return res.status(409).json({ error: { code: 'BOOKING_STATE_CHANGED', message: 'This booking cannot be cancelled.' } });
   const worker = await Worker.findById(booking.worker).select('user').lean();
-  if (worker) await notifyUser(worker.user, 'Booking cancelled', 'The customer cancelled the booking for ' + booking.preferredDate + '.');
+  if (worker) await notifyUser(worker.user, 'Booking cancelled', 'The customer cancelled the booking for ' + booking.preferredDate + '. Reason: ' + booking.cancellationReason);
   res.json({ data: { id: booking._id, status: booking.status } });
 }
 
-module.exports = { cancelBooking, createBooking, getSlots, listBookings, rescheduleBooking, reviewBooking, updateBooking };
+async function notifyBookingWorker(booking, subject, message) {
+  const worker = await Worker.findById(booking.worker).select('user').lean();
+  if (worker) await notifyUser(worker.user, subject, message);
+}
+
+async function confirmBooking(req, res) {
+  const booking = await Booking.findOneAndUpdate({
+    _id: req.params.id, customer: req.user._id, status: 'awaiting_confirmation',
+  }, { $set: { status: 'completed' }, $unset: { activeSlot: 1 } }, { returnDocument: 'after' }).lean();
+  if (!booking) return res.status(409).json({ error: { code: 'BOOKING_STATE_CHANGED', message: 'This booking cannot be confirmed.' } });
+  await notifyBookingWorker(booking, 'Booking completed', 'The customer confirmed completion of the booking for ' + booking.preferredDate + '.');
+  res.json({ data: { id: booking._id, status: booking.status } });
+}
+
+async function raiseIssue(req, res) {
+  const booking = await Booking.findOneAndUpdate({
+    _id: req.params.id, customer: req.user._id, status: { $in: ['in_progress', 'awaiting_confirmation'] },
+  }, { $set: { status: 'disputed', issueReason: req.body.reason }, $unset: { activeSlot: 1 } }, { returnDocument: 'after' }).lean();
+  if (!booking) return res.status(409).json({ error: { code: 'BOOKING_STATE_CHANGED', message: 'An issue cannot be raised for this booking.' } });
+  await notifyBookingWorker(booking, 'Booking issue raised', 'The customer raised an issue with the booking for ' + booking.preferredDate + '. An admin will review it.');
+  res.json({ data: { id: booking._id, status: booking.status } });
+}
+
+module.exports = { cancelBooking, confirmBooking, createBooking, getSlots, listBookings, notifyBookingWorker, raiseIssue, rescheduleBooking, reviewBooking, updateBooking };

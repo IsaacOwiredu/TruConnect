@@ -82,10 +82,16 @@
     return node;
   }
 
-  async function update(id, status, control) {
+  const statusLabel = (status) => ({
+    pending: 'Requested', accepted: 'Accepted', in_progress: 'In progress',
+    awaiting_confirmation: 'Awaiting confirmation', disputed: 'Under review',
+    completed: 'Completed', cancelled: 'Cancelled', declined: 'Declined',
+  })[status] || status;
+
+  async function update(id, status, control, reason) {
     control.disabled = true;
     try {
-      await api.request('/api/v1/bookings/' + id, { method: 'PATCH', csrf: true, body: JSON.stringify({ status }) });
+      await api.request('/api/v1/bookings/' + id, { method: 'PATCH', csrf: true, body: JSON.stringify({ status, reason }) });
       await load();
       api.message(message, 'Booking updated.');
     } catch (error) {
@@ -144,13 +150,45 @@
     render();
   }
 
-  async function cancel(id, control) {
-    if (!window.confirm('Cancel this booking request?')) return;
+  async function cancel(id, control, reason) {
     control.disabled = true;
     try {
-      await api.request('/api/v1/bookings/' + id + '/cancel', { method: 'POST', csrf: true });
+      await api.request('/api/v1/bookings/' + id + '/cancel', { method: 'POST', csrf: true, body: JSON.stringify({ reason }) });
       await load();
       api.message(message, 'Booking cancelled.');
+    } catch (error) {
+      api.message(message, error.message, true);
+    } finally {
+      control.disabled = false;
+    }
+  }
+
+  function reasonForm(label, min, submitAction) {
+    const form = api.el('form', undefined, 'dash-form');
+    form.hidden = true;
+    const fieldLabel = api.el('label', label);
+    const field = api.el('textarea');
+    field.required = true;
+    field.minLength = min;
+    field.maxLength = min === 10 ? 2000 : 1000;
+    fieldLabel.append(field);
+    const submit = api.el('button', 'Submit', 'button button-small');
+    submit.type = 'submit';
+    form.append(fieldLabel, submit);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (field.value.trim().length < min) return;
+      await submitAction(field.value.trim(), submit);
+    });
+    return form;
+  }
+
+  async function customerAction(id, action, payload, control) {
+    control.disabled = true;
+    try {
+      await api.request('/api/v1/bookings/' + id + '/' + action, { method: 'POST', csrf: true, body: JSON.stringify(payload) });
+      await load();
+      api.message(message, action === 'confirm' ? 'Completion confirmed.' : 'Issue sent for admin review.');
     } catch (error) {
       api.message(message, error.message, true);
     } finally {
@@ -206,18 +244,46 @@
     for (const booking of data) {
       const card = api.el('article', undefined, 'review-card');
       const heading = api.el('div', undefined, 'review-card-heading');
-      heading.append(api.el('strong', isWorker ? booking.customerName : booking.workerName), api.el('span', booking.status));
+      heading.append(api.el('strong', isWorker ? booking.customerName : booking.workerName), api.el('span', statusLabel(booking.status), 'booking-status'));
       card.append(heading, api.el('p', booking.details), api.el('small', booking.location + ' · ' + booking.preferredDate + (booking.slotHour != null ? ' · ' + hourLabel(booking.slotHour) : '')));
+      const stages = ['pending', 'accepted', 'in_progress', 'awaiting_confirmation', 'completed'];
+      const stage = stages.indexOf(booking.status);
+      if (stage >= 0) {
+        const progress = api.el('ol', undefined, 'booking-progress');
+        stages.forEach((key, index) => {
+          const step = api.el('li', statusLabel(key), index <= stage ? 'reached' : '');
+          if (index === stage) step.setAttribute('aria-current', 'step');
+          progress.append(step);
+        });
+        card.append(progress);
+      }
+      if (booking.cancellationReason) card.append(api.el('p', 'Cancellation reason: ' + booking.cancellationReason));
+      if (booking.issueReason) card.append(api.el('p', 'Issue: ' + booking.issueReason));
+      if (booking.resolution) card.append(api.el('p', 'Resolution: ' + booking.resolution));
       card.append(button('Open conversation', () => {
         location.hash = 'messages';
         document.dispatchEvent(new CustomEvent('conversation:open', { detail: booking.id }));
       }));
-      if (isWorker && ['pending', 'accepted'].includes(booking.status)) {
-        const actions = booking.status === 'pending' ? [['Accept', 'accepted'], ['Decline', 'declined']] : [['Mark completed', 'completed']];
+      if (isWorker && ['pending', 'accepted', 'in_progress'].includes(booking.status)) {
+        const actions = booking.status === 'pending' ? [['Accept', 'accepted']] : booking.status === 'accepted'
+          ? [['Start job', 'in_progress']] : [['Request completion', 'awaiting_confirmation']];
         for (const [label, next] of actions) {
           const control = button(label, () => update(booking.id, next, control));
           card.append(control);
         }
+        if (booking.status === 'pending') {
+          const form = reasonForm('Reason for declining', 3, (reason, control) => update(booking.id, 'declined', control, reason));
+          card.append(button('Decline', () => { form.hidden = !form.hidden; }), form);
+        }
+      }
+      if (!isWorker && booking.status === 'awaiting_confirmation') {
+        const confirm = button('Confirm completion', () => customerAction(booking.id, 'confirm', {}, confirm));
+        card.append(confirm);
+      }
+      if (!isWorker && ['in_progress', 'awaiting_confirmation'].includes(booking.status)) {
+        const form = reasonForm('Describe the issue for admin review', 10,
+          (reason, control) => customerAction(booking.id, 'issue', { reason }, control));
+        card.append(button('Raise an issue', () => { form.hidden = !form.hidden; }), form);
       }
       if (!isWorker && booking.status === 'completed' && !booking.reviewed) {
         const form = reviewForm(booking.id);
@@ -226,8 +292,8 @@
       if (!isWorker && ['pending', 'accepted'].includes(booking.status)) {
         const form = rescheduleForm(booking);
         card.append(button('Reschedule', () => { form.hidden = !form.hidden; }), form);
-        const control = button('Cancel booking', () => cancel(booking.id, control));
-        card.append(control);
+        const form = reasonForm('Cancellation reason', 3, (reason, control) => cancel(booking.id, control, reason));
+        card.append(button('Cancel booking', () => { form.hidden = !form.hidden; }), form);
       }
       list.append(card);
     }

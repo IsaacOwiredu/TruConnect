@@ -19,6 +19,7 @@ router.post('/:id/reschedule', authorizeRoles('customer'), csrfProtection, [
 ], validateRequest, asyncHandler(rescheduleBooking));
 router.post('/:id/cancel', authorizeRoles('customer'), csrfProtection, [
   param('id').isMongoId(),
+  body('reason').isString().trim().isLength({ min: 3, max: 1000 }).withMessage('Enter a cancellation reason.'),
 ], validateRequest, asyncHandler(cancelBooking));
 router.post('/', authorizeRoles('customer'), csrfProtection, [
   body('workerId').isMongoId(),
@@ -28,8 +29,13 @@ router.post('/', authorizeRoles('customer'), csrfProtection, [
 ], validateRequest, asyncHandler(createBooking));
 router.patch('/:id', authorizeRoles('worker'), csrfProtection, [
   param('id').isMongoId(),
-  body('status').isIn(['accepted', 'declined', 'completed']),
+  body('status').isIn(['accepted', 'declined', 'in_progress', 'awaiting_confirmation']),
+  body('reason').if(body('status').equals('declined')).isString().trim().isLength({ min: 3, max: 1000 }),
 ], validateRequest, asyncHandler(updateBooking));
+router.post('/:id/confirm', authorizeRoles('customer'), csrfProtection, [param('id').isMongoId()], validateRequest, asyncHandler(require('../controllers/booking.controller').confirmBooking));
+router.post('/:id/issue', authorizeRoles('customer'), csrfProtection, [
+  param('id').isMongoId(), body('reason').isString().trim().isLength({ min: 10, max: 2000 }),
+], validateRequest, asyncHandler(require('../controllers/booking.controller').raiseIssue));
 router.post('/:id/review', authorizeRoles('customer'), csrfProtection, [
   param('id').isMongoId(),
   body('rating').isInt({ min: 1, max: 5 }).toInt(),

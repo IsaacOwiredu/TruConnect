@@ -59,7 +59,7 @@
   }
   if (view) {
     document.addEventListener('bookings:loaded', ({ detail }) => {
-      bookings = detail.filter((item) => ['pending', 'accepted', 'completed'].includes(item.status));
+      bookings = detail.filter((item) => ['pending', 'accepted', 'in_progress', 'awaiting_confirmation', 'disputed', 'completed'].includes(item.status));
       render();
     });
     render();

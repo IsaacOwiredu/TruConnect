@@ -8,7 +8,7 @@
   const setStat = (id, value) => { document.getElementById(id).textContent = String(value); };
   document.addEventListener('bookings:loaded', ({ detail }) => {
     setStat('worker-stat-pending', detail.filter((item) => item.status === 'pending').length);
-    setStat('worker-stat-accepted', detail.filter((item) => item.status === 'accepted').length);
+    setStat('worker-stat-accepted', detail.filter((item) => ['accepted', 'in_progress', 'awaiting_confirmation'].includes(item.status)).length);
   });
 
   async function notifications() {

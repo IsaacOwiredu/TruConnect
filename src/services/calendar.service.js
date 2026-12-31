@@ -26,7 +26,7 @@ function slotKey(workerId, date, hour) {
 
 async function availableSlots(worker, date) {
   if (!validDate(date) || date < today()) return [];
-  const reserved = new Set((await Booking.find({ worker: worker._id, preferredDate: date, status: { $in: ['pending', 'accepted'] } })
+  const reserved = new Set((await Booking.find({ worker: worker._id, preferredDate: date, status: { $in: ['pending', 'accepted', 'in_progress', 'awaiting_confirmation'] } })
     .select('slotHour').lean()).map((item) => item.slotHour));
   return Array.from({ length: 24 }, (_, hour) => hour)
     .filter((hour) => allowedHour(worker, date, hour) && !reserved.has(hour));

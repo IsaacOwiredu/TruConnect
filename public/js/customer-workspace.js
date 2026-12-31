@@ -7,7 +7,7 @@
   const setStat = (id, value) => { document.getElementById(id).textContent = String(value); };
 
   document.addEventListener('bookings:loaded', ({ detail }) => {
-    setStat('stat-bookings', detail.filter((item) => ['pending', 'accepted'].includes(item.status)).length);
+    setStat('stat-bookings', detail.filter((item) => ['pending', 'accepted', 'in_progress', 'awaiting_confirmation', 'disputed'].includes(item.status)).length);
   });
   api.request('/api/v1/customer/favorites').then(({ data }) => setStat('stat-saved', data.length)).catch(() => {});
   document.addEventListener('favorites:updated', ({ detail }) => setStat('stat-saved', detail));
