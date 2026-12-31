@@ -19,6 +19,11 @@
       header.append(api.el('strong', review.customer?.fullName || 'Customer'));
       header.append(api.el('span', `★ ${review.rating} / 5`, 'rating'));
       card.append(header, api.el('p', review.body), api.el('small', new Date(review.createdAt).toLocaleDateString()));
+      if (review.verifiedBooking) card.append(api.el('span', 'Verified booking', 'booking-status'));
+      if (review.scores) {
+        card.append(api.el('p', Object.entries(review.scores).map(([name, value]) => name + ' ' + value + '/5').join(' · '), 'muted'));
+      }
+      if (review.workerReply) card.append(api.el('p', 'Professional response: ' + review.workerReply, 'review-reply'));
       list.append(card);
     });
   }
@@ -63,6 +68,22 @@
     const ratingText = `${average ? `★ ${average.toFixed(1)}` : 'No ratings yet'} (${worker.reviewCount || 0} ${(worker.reviewCount || 0) === 1 ? 'review' : 'reviews'})`;
     document.querySelector('#profile-rating').textContent = ratingText;
     document.querySelector('#profile-review-heading').textContent = average ? `★ ${average.toFixed(1)}` : '';
+    const breakdown = document.querySelector('#rating-breakdown');
+    if (breakdown) {
+      breakdown.replaceChildren();
+      for (const [key, label] of [['quality', 'Quality of work'], ['punctuality', 'Punctuality'], ['communication', 'Communication'], ['professionalism', 'Professionalism']]) {
+        const value = worker.ratingBreakdown?.[key];
+        if (value == null) continue;
+        const row = api.el('div', undefined, 'rating-breakdown-row');
+        const meter = api.el('meter');
+        meter.min = 0;
+        meter.max = 5;
+        meter.value = value;
+        meter.setAttribute('aria-label', label);
+        row.append(api.el('span', label), meter, api.el('strong', Number(value).toFixed(1)));
+        breakdown.append(row);
+      }
+    }
     renderReviews(reviewsResult.data || []);
 
     const phone = String(worker.phone || '').trim();

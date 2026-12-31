@@ -13,6 +13,17 @@ const reviewSchema = new mongoose.Schema({
     required: true,
   },
   rating: { type: Number, required: true, min: 1, max: 5 },
+  scores: {
+    type: new mongoose.Schema({
+      quality: { type: Number, required: true, min: 1, max: 5 },
+      punctuality: { type: Number, required: true, min: 1, max: 5 },
+      communication: { type: Number, required: true, min: 1, max: 5 },
+      professionalism: { type: Number, required: true, min: 1, max: 5 },
+    }, { _id: false, strict: 'throw' }),
+    default: undefined,
+  },
+  workerReply: { type: String, trim: true, maxlength: 2000, default: '' },
+  repliedAt: { type: Date, default: null },
   body: { type: String, required: true, trim: true, minlength: 5, maxlength: 2000 },
   moderationStatus: {
     type: String,

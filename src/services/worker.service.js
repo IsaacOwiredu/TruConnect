@@ -50,13 +50,16 @@ function profilePipeline(workerId, filters = {}) {
       let: { workerId: '$_id' },
       pipeline: [
         { $match: { $expr: { $eq: ['$worker', '$$workerId'] }, moderationStatus: 'approved' } },
-        { $group: { _id: null, average: { $avg: '$rating' }, count: { $sum: 1 } } },
+        { $group: { _id: null, average: { $avg: '$rating' }, count: { $sum: 1 },
+          quality: { $avg: '$scores.quality' }, punctuality: { $avg: '$scores.punctuality' },
+          communication: { $avg: '$scores.communication' }, professionalism: { $avg: '$scores.professionalism' } } },
       ],
       as: 'reviewSummary',
     } },
     { $set: {
       averageRating: { $ifNull: [{ $arrayElemAt: ['$reviewSummary.average', 0] }, 0] },
       reviewCount: { $ifNull: [{ $arrayElemAt: ['$reviewSummary.count', 0] }, 0] },
+      ratingBreakdown: { $arrayElemAt: ['$reviewSummary', 0] },
     } },
   );
 
@@ -75,6 +78,7 @@ function profilePipeline(workerId, filters = {}) {
       verificationStatus: 1,
       averageRating: 1,
       reviewCount: 1,
+      ratingBreakdown: 1,
   };
   if (workerId) {
     publicFields.phone = 1;
@@ -209,7 +213,7 @@ async function listApprovedReviews(workerId, page = 1, limit = 10) {
 
   const [items, total] = await Promise.all([
     Review.find({ worker: workerId, moderationStatus: 'approved' })
-      .select('rating body createdAt')
+      .select('rating scores booking body workerReply repliedAt createdAt')
       .populate({ path: 'customer', select: 'fullName' })
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
@@ -218,7 +222,7 @@ async function listApprovedReviews(workerId, page = 1, limit = 10) {
       .exec(),
     Review.countDocuments({ worker: workerId, moderationStatus: 'approved' }),
   ]);
-  return { items, total };
+  return { items: items.map(({ booking, ...review }) => ({ ...review, verifiedBooking: Boolean(booking) })), total };
 }
 
 module.exports = { findPublicWorker, findWorkerProfileForUser, findWorkers, listApprovedReviews, updateWorkerProfile, updateWorkerProfileImage };

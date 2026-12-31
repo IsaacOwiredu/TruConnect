@@ -104,18 +104,25 @@
   function reviewForm(id) {
     const form = api.el('form', undefined, 'dash-form');
     form.hidden = true;
-    const ratingLabel = api.el('label', 'Rating');
-    const rating = api.el('select');
-    rating.required = true;
-    const placeholder = api.el('option', 'Choose a rating');
-    placeholder.value = '';
-    rating.append(placeholder);
-    for (let score = 5; score >= 1; score--) {
-      const option = api.el('option', String(score));
-      option.value = String(score);
-      rating.append(option);
+    const scores = {};
+    const ratingGroup = api.el('fieldset', undefined, 'rating-fields');
+    ratingGroup.append(api.el('legend', 'Rate this completed booking'));
+    for (const [key, label] of [['quality', 'Quality of work'], ['punctuality', 'Punctuality'], ['communication', 'Communication'], ['professionalism', 'Professionalism']]) {
+      const field = api.el('label', label);
+      const select = api.el('select');
+      select.required = true;
+      const placeholder = api.el('option', 'Choose 1 to 5');
+      placeholder.value = '';
+      select.append(placeholder);
+      for (let score = 5; score >= 1; score--) {
+        const option = api.el('option', String(score));
+        option.value = String(score);
+        select.append(option);
+      }
+      scores[key] = select;
+      field.append(select);
+      ratingGroup.append(field);
     }
-    ratingLabel.append(rating);
     const bodyLabel = api.el('label', 'Your review');
     const body = api.el('textarea');
     body.required = true;
@@ -124,13 +131,13 @@
     bodyLabel.append(body);
     const submit = api.el('button', 'Submit review', 'button button-small');
     submit.type = 'submit';
-    form.append(ratingLabel, bodyLabel, submit);
+    form.append(ratingGroup, bodyLabel, submit);
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       submit.disabled = true;
       try {
         await api.request('/api/v1/bookings/' + id + '/review', {
-          method: 'POST', csrf: true, body: JSON.stringify({ rating: Number(rating.value), body: body.value }),
+          method: 'POST', csrf: true, body: JSON.stringify({ scores: Object.fromEntries(Object.entries(scores).map(([key, field]) => [key, Number(field.value)])), body: body.value }),
         });
         await load();
         api.message(message, 'Review submitted for moderation.');

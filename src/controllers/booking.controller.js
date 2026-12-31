@@ -1,6 +1,7 @@
 const { Booking, Review, User, Worker } = require('../models');
 const { notifyUser } = require('../services/notification.service');
 const { allowedHour, availableSlots, slotKey, validDate } = require('../services/calendar.service');
+const { averageScore, scoreValues } = require('../services/review-rating.service');
 
 function missing(res) {
   return res.status(404).json({ error: { code: 'BOOKING_NOT_FOUND', message: 'Booking not found.' } });
@@ -110,7 +111,7 @@ async function reviewBooking(req, res) {
   try {
     const review = await Review.create({
       booking: booking._id, customer: req.user._id, worker: booking.worker,
-      rating: req.body.rating, body: req.body.body,
+      rating: averageScore(req.body.scores), scores: scoreValues(req.body.scores), body: req.body.body,
     });
     return res.status(201).json({ data: { id: review._id, status: review.moderationStatus } });
   } catch (error) {

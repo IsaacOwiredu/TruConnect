@@ -77,6 +77,42 @@
       const heading = api.el('div', undefined, 'review-card-heading');
       heading.append(api.el('strong', review.customer?.fullName || 'Customer'), api.el('span', '★ ' + review.rating + ' / 5', 'rating'));
       card.append(heading, api.el('p', review.body), api.el('small', new Date(review.createdAt).toLocaleDateString()));
+      if (review.verifiedBooking) card.append(api.el('span', 'Verified booking', 'booking-status'));
+      if (review.workerReply) card.append(api.el('p', 'Your response: ' + review.workerReply, 'review-reply'));
+      const form = api.el('form', undefined, 'dash-form review-reply-form');
+      form.hidden = true;
+      const label = api.el('label', 'Public response');
+      const reply = api.el('textarea');
+      reply.required = true;
+      reply.minLength = 3;
+      reply.maxLength = 2000;
+      reply.value = review.workerReply || '';
+      label.append(reply);
+      const submit = api.el('button', 'Save response', 'button button-small');
+      submit.type = 'submit';
+      const toggle = api.el('button', review.workerReply ? 'Edit response' : 'Respond', 'button button-small button-outline');
+      toggle.type = 'button';
+      toggle.addEventListener('click', () => { form.hidden = !form.hidden; });
+      form.append(label, submit);
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        submit.disabled = true;
+        try {
+          const { data: result } = await api.request('/api/v1/workers/me/reviews/' + review._id + '/reply', {
+            method: 'PUT', csrf: true, body: JSON.stringify({ reply: reply.value }),
+          });
+          review.workerReply = result.reply;
+          card.querySelector('.review-reply')?.remove();
+          const response = api.el('p', 'Your response: ' + result.reply, 'review-reply');
+          card.insertBefore(response, toggle);
+          toggle.textContent = 'Edit response';
+          form.hidden = true;
+          api.message(reviewMessage, 'Response saved.');
+        } catch (error) {
+          api.message(reviewMessage, error.message, true);
+        } finally { submit.disabled = false; }
+      });
+      card.append(toggle, form);
       reviewList.append(card);
     });
   }).catch((error) => api.message(reviewMessage, error.message, true));

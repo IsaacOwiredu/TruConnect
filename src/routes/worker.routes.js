@@ -8,6 +8,8 @@ const { getMyProfile, getWorker, getWorkerReviews, listWorkers, submitReview, up
 const { reportWorker } = require('../controllers/report.controller');
 const { listNotifications, readNotifications, updateCustomerName } = require('../controllers/customer.controller');
 const { validDate } = require('../services/calendar.service');
+const { scoreValidation } = require('../services/review-rating.service');
+const { replyToReview } = require('../controllers/review-reply.controller');
 const { Worker } = require('../models');
 const { submitMyVerification } = require('../controllers/verification.controller');
 const { handleVerificationUploadError, verificationUpload } = require('../middleware/verification-upload');
@@ -28,6 +30,9 @@ router.get('/', [
 ], validateRequest, listWorkers);
 
 router.get('/me', requireAuth, authorizeRoles('worker'), getMyProfile);
+router.put('/me/reviews/:id/reply', requireAuth, authorizeRoles('worker'), csrfProtection, [
+  param('id').isMongoId(), body('reply').isString().trim().isLength({ min: 3, max: 2000 }),
+], validateRequest, asyncHandler(replyToReview));
 router.get('/me/calendar', requireAuth, authorizeRoles('worker'), asyncHandler(async (req, res) => {
   const worker = await Worker.findOne({ user: req.user._id }).select('calendar').lean();
   if (!worker) return res.status(404).json({ error: { message: 'Worker profile not found.' } });
@@ -81,7 +86,7 @@ router.get('/:id/reviews', [
 
 router.post('/:id/reviews', requireAuth, authorizeRoles('customer'), csrfProtection, [
   param('id').isMongoId(),
-  body('rating').isInt({ min: 1, max: 5 }).toInt(),
+  ...scoreValidation(),
   body('body').isString().trim().isLength({ min: 5, max: 2000 }),
 ], validateRequest, submitReview);
 

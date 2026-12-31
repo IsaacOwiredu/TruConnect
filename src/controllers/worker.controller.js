@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { Booking, Review, Worker } = require('../models');
+const { averageScore, scoreValues } = require('../services/review-rating.service');
 const asyncHandler = require('../middleware/async-handler');
 const { findPublicWorker, findWorkerProfileForUser, findWorkers, listApprovedReviews, updateWorkerProfile, updateWorkerProfileImage } = require('../services/worker.service');
 
@@ -76,7 +77,8 @@ const submitReview = asyncHandler(async (req, res) => {
       booking: booking._id,
       customer: req.user._id,
       worker: worker._id,
-      rating: req.body.rating,
+      rating: averageScore(req.body.scores),
+      scores: scoreValues(req.body.scores),
       body: req.body.body,
       moderationStatus: 'pending',
     });

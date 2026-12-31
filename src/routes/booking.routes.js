@@ -4,6 +4,7 @@ const { authorizeRoles, requireAuth } = require('../middleware/require-auth');
 const { csrfProtection } = require('../middleware/csrf-protection');
 const validateRequest = require('../middleware/validate-request');
 const asyncHandler = require('../middleware/async-handler');
+const { scoreValidation } = require('../services/review-rating.service');
 const { cancelBooking, createBooking, getSlots, listBookings, rescheduleBooking, reviewBooking, updateBooking } = require('../controllers/booking.controller');
 
 const router = express.Router();
@@ -38,7 +39,7 @@ router.post('/:id/issue', authorizeRoles('customer'), csrfProtection, [
 ], validateRequest, asyncHandler(require('../controllers/booking.controller').raiseIssue));
 router.post('/:id/review', authorizeRoles('customer'), csrfProtection, [
   param('id').isMongoId(),
-  body('rating').isInt({ min: 1, max: 5 }).toInt(),
+  ...scoreValidation(),
   body('body').isString().trim().isLength({ min: 5, max: 2000 }),
 ], validateRequest, asyncHandler(reviewBooking));
 

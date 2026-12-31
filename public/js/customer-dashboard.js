@@ -16,6 +16,8 @@
       heading.append(api.el('strong', review.workerName));
       heading.append(api.el('span', `★ ${review.rating} / 5 · ${review.status}`, 'rating'));
       card.append(heading, api.el('p', review.body), api.el('small', new Date(review.createdAt).toLocaleDateString()));
+      if (review.verifiedBooking) card.append(api.el('span', 'Verified booking', 'booking-status'));
+      if (review.workerReply) card.append(api.el('p', 'Professional response: ' + review.workerReply, 'review-reply'));
       if (review.workerId) {
         const link = api.el('a', 'View professional');
         link.className = 'text-link';
