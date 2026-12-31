@@ -3,22 +3,31 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Find a professional — TruConnect</title>
-  <link rel="stylesheet" href="/css/styles.css"><script src="/js/api.js" defer></script><script src="/js/main.js" defer></script><script src="/js/favorites.js" defer></script>
+  <link rel="stylesheet" href="/css/styles.css"><script src="/js/api.js" defer></script><script src="/js/main.js" defer></script><script src="/js/favorites.js" defer></script><script src="/js/discovery.js" defer></script>
 </head>
 <body>
   <header class="site-header"><a class="brand" href="/">tru<span>connect</span><i>.</i></a><nav class="main-nav"><a class="active" href="/workers.html">Find a professional</a><a href="/#how">How it works</a><a href="/login.html">Log in</a><a class="button button-small" href="/register.html">Join TruConnect <span>↗</span></a></nav><button class="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button></header>
   <main class="directory-page">
     <div class="directory-intro"><p class="eyebrow">The people who get it done</p><h1>Find your <em>person.</em></h1><p>Browse skilled professionals in your community and connect directly.</p></div>
-    <form class="filter-bar" id="worker-filters">
+    <form class="filter-bar discovery-filters" id="worker-filters">
       <label class="filter-search"><span>⌕</span><input name="q" placeholder="Name, skill or service" aria-label="Search workers"></label>
-      <label class="filter-select"><span>⌖</span><input name="location" aria-label="City or region" placeholder="City or region"></label>
+      <label class="filter-select"><span>⌖</span><input name="location" list="ghana-locations" aria-label="City or region" placeholder="City or region" maxlength="100"></label>
+      <datalist id="ghana-locations">
+        <option value="Accra"><option value="Kumasi"><option value="Tamale"><option value="Takoradi"><option value="Cape Coast">
+        <option value="Ahafo"><option value="Ashanti"><option value="Bono"><option value="Bono East"><option value="Central">
+        <option value="Eastern"><option value="Greater Accra"><option value="North East"><option value="Northern">
+        <option value="Oti"><option value="Savannah"><option value="Upper East"><option value="Upper West">
+        <option value="Volta"><option value="Western"><option value="Western North">
+      </datalist>
       <label class="filter-select"><span>✳</span><select name="category" aria-label="Service category"><option value="">All services</option></select></label>
       <label class="filter-select"><span>★</span><select name="minRating" aria-label="Minimum rating"><option value="">Any rating</option><option value="4">4 stars and up</option><option value="4.5">4.5 stars and up</option></select></label>
-      <label class="filter-select"><span>◷</span><select name="availability" aria-label="Availability"><option value="">Any availability</option><option value="available">Available now</option><option value="unavailable">Unavailable</option></select></label>
+      <label class="filter-select"><span>◷</span><select name="availability" aria-label="Availability"><option value="">Any availability</option><option value="available">Taking bookings</option><option value="unavailable">Unavailable</option></select></label>
+      <label class="filter-select"><span>▦</span><input type="date" name="date" aria-label="Available on date"></label>
       <label class="check-filter"><input name="verified" type="checkbox"><span class="check-box"></span> Verified only</label>
       <button class="button" type="submit">Search <span>→</span></button>
     </form>
-    <div class="results-head"><p><strong id="result-count">—</strong> professionals <span>•</span> Ghana</p><label>Sort by <select id="sort-workers" aria-label="Sort by"><option value="recommended">Recommended</option><option value="rating">Top rated</option></select></label></div>
+    <div class="saved-searches"><button class="button button-small button-outline" id="save-search" type="button">Save search</button><div id="saved-search-list"></div><p id="saved-search-message" role="status" hidden></p></div>
+    <div class="results-head"><p><strong id="result-count">—</strong> professionals <span>•</span> Ghana</p><label>Sort by <select id="sort-workers" aria-label="Sort by"><option value="recommended">Recommended</option><option value="rating">Top rated</option><option value="experience">Most experienced</option><option value="availability">Most available times</option></select></label></div>
     <p class="results-message" id="results-message" role="status" aria-live="polite">Loading professionals…</p>
     <div class="worker-grid" id="worker-grid" aria-live="polite"></div>
     <p class="empty-state" id="empty-state" hidden>No professionals match those filters. Try changing your search.</p>

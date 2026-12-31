@@ -104,7 +104,10 @@
 
     try {
       const { data } = await api.request('/api/v1/auth/me');
-      if (data.user.role === 'customer') document.querySelector('#customer-actions').hidden = false;
+      if (data.user.role === 'customer') {
+        document.querySelector('#customer-actions').hidden = false;
+        if (location.hash === '#booking-request-form') document.querySelector('#booking-request-form')?.scrollIntoView();
+      }
     } catch {
       // Public profile browsing does not require an account.
     }

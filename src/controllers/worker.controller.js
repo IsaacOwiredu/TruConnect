@@ -12,6 +12,7 @@ function queryFilters(query) {
     availability: query.availability || '',
     verifiedOnly: ['true', '1'].includes(query.verified),
     minRating: Number(query.minRating || 0),
+    date: query.date || '',
     sort: query.sort || 'recommended',
     page: Number(query.page || 1),
     limit: Number(query.limit || 12),

@@ -35,6 +35,11 @@
   if (requestForm) {
     const date = requestForm.elements.preferredDate;
     const refreshSlots = connectSlots(date, requestForm.elements.slotHour, new URLSearchParams(location.search).get('id'));
+    const requestedDate = new URLSearchParams(location.search).get('date');
+    if (requestedDate && requestedDate >= date.min) {
+      date.value = requestedDate;
+      refreshSlots();
+    }
     requestForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       const button = requestForm.querySelector('button');

@@ -19,15 +19,16 @@ function profilePipeline(workerId, filters = {}) {
     { $match: { 'user.role': 'worker', 'user.accountStatus': 'active' } },
   ];
 
+  pipeline.push({ $lookup: { from: 'servicecategories', localField: 'categories', foreignField: '_id', as: 'categoryDetails' } });
   if (filters.search) {
-    const search = new RegExp(escapeRegex(filters.search), 'i');
-    pipeline.push({ $match: { $or: [
-      { 'user.fullName': search },
-      { skills: search },
-      { description: search },
-      { 'location.city': search },
-      { 'location.region': search },
-    ] } });
+    const words = filters.search.trim().split(/\s+/).filter(Boolean);
+    for (const word of words) {
+      const search = new RegExp(escapeRegex(word), 'i');
+      pipeline.push({ $match: { $or: [
+        { 'user.fullName': search }, { skills: search }, { description: search },
+        { 'categoryDetails.name': search }, { 'location.city': search }, { 'location.region': search },
+      ] } });
+    }
   }
   if (filters.location) {
     const location = new RegExp(escapeRegex(filters.location), 'i');
@@ -43,8 +44,34 @@ function profilePipeline(workerId, filters = {}) {
     pipeline.push({ $match: { availability: filters.availability } });
   }
 
+  if (!workerId) {
+    const now = new Date();
+    const date = filters.date || now.toISOString().slice(0, 10);
+    const day = new Date(date + 'T00:00:00Z').getUTCDay();
+    const earliest = date === now.toISOString().slice(0, 10) ? now.getUTCHours() + 1 : 0;
+    pipeline.push(
+      { $lookup: { from: 'bookings', let: { workerId: '$_id' }, pipeline: [
+        { $match: { $expr: { $eq: ['$worker', '$$workerId'] }, preferredDate: date,
+          status: { $in: ['pending', 'accepted', 'in_progress', 'awaiting_confirmation'] } } },
+        { $project: { slotHour: 1 } },
+      ], as: 'reservedSlots' } },
+      { $set: { availableHours: { $cond: [
+        { $and: [
+          { $eq: ['$availability', 'available'] },
+          { $in: [day, { $ifNull: ['$calendar.weekly', []] }] },
+          { $not: [{ $in: [date, { $ifNull: ['$calendar.blockedDates', []] }] }] },
+        ] },
+        { $filter: { input: { $range: [0, 24] }, as: 'hour', cond: { $and: [
+          { $gte: ['$$hour', earliest] }, { $gte: ['$$hour', { $ifNull: ['$calendar.startHour', 9] }] },
+          { $lt: ['$$hour', { $ifNull: ['$calendar.endHour', 17] }] },
+          { $not: [{ $in: ['$$hour', '$reservedSlots.slotHour'] }] },
+        ] } } }, [],
+      ] } } },
+    );
+    if (filters.date) pipeline.push({ $match: { $expr: { $gt: [{ $size: '$availableHours' }, 0] } } });
+    pipeline.push({ $set: { availableCount: { $size: '$availableHours' }, availabilityDate: date } });
+  }
   pipeline.push(
-    { $lookup: { from: 'servicecategories', localField: 'categories', foreignField: '_id', as: 'categoryDetails' } },
     { $lookup: {
       from: 'reviews',
       let: { workerId: '$_id' },
@@ -80,13 +107,20 @@ function profilePipeline(workerId, filters = {}) {
       reviewCount: 1,
       ratingBreakdown: 1,
   };
+  if (!workerId) {
+    publicFields.availableHours = 1;
+    publicFields.availabilityDate = 1;
+  }
   if (workerId) {
     publicFields.phone = 1;
     publicFields.whatsapp = 1;
   }
 
   pipeline.push(
-    { $sort: filters.sort === 'rating' ? { averageRating: -1, reviewCount: -1, updatedAt: -1 } : { updatedAt: -1, _id: 1 } },
+    { $sort: filters.sort === 'rating' ? { averageRating: -1, reviewCount: -1, _id: 1 }
+      : filters.sort === 'experience' ? { experienceYears: -1, averageRating: -1, _id: 1 }
+      : filters.sort === 'availability' ? { availableCount: -1, averageRating: -1, _id: 1 }
+      : { updatedAt: -1, _id: 1 } },
     { $project: publicFields },
   );
 

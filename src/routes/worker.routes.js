@@ -24,7 +24,8 @@ router.get('/', [
   query('verified').optional().isIn(['true', 'false', '1', '0']),
   query('availability').optional().isIn(['available', 'unavailable']),
   query('minRating').optional().isFloat({ min: 0, max: 5 }).toFloat(),
-  query('sort').optional().isIn(['recommended', 'rating']),
+  query('date').optional().custom((value) => validDate(value) && value >= new Date().toISOString().slice(0, 10)).withMessage('Choose today or a future date.'),
+  query('sort').optional().isIn(['recommended', 'rating', 'experience', 'availability']),
   query('page').optional().isInt({ min: 1, max: 100000 }).toInt(),
   query('limit').optional().isInt({ min: 1, max: 50 }).toInt(),
 ], validateRequest, listWorkers);

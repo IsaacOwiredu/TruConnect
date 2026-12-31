@@ -160,11 +160,15 @@ document.querySelectorAll('.password-toggle').forEach((toggle) => {
 const filterForm = document.querySelector('#worker-filters');
 if (filterForm) {
   const params = new URLSearchParams(window.location.search);
-  for (const field of ['q', 'location', 'category', 'minRating', 'availability']) {
+  for (const field of ['q', 'location', 'category', 'minRating', 'availability', 'date']) {
     if (params.has(field) && filterForm.elements[field]) {
       filterForm.elements[field].value = params.get(field);
     }
   }
+  filterForm.elements.verified.checked = params.get('verified') === 'true';
+  const sortSelect = document.querySelector('#sort-workers');
+  if (params.has('sort')) sortSelect.value = params.get('sort');
+  filterForm.elements.date.min = new Date().toISOString().slice(0, 10);
   let currentPage = 1;
   const workerGrid = document.querySelector('#worker-grid');
   const resultsMessage = document.querySelector('#results-message');
@@ -222,6 +226,12 @@ if (filterForm) {
     rating.append(element('span', '', '★'), document.createTextNode(` ${worker.averageRating ? worker.averageRating.toFixed(1) : 'New'} `));
     rating.append(element('small', '', `(${worker.reviewCount} ${worker.reviewCount === 1 ? 'review' : 'reviews'})`));
     info.append(rating);
+    info.append(element('p', 'worker-experience', worker.experienceYears + ' years of experience'));
+    const hours = worker.availableHours || [];
+    const dateLabel = worker.availabilityDate === new Date().toISOString().slice(0, 10) ? 'Today' : worker.availabilityDate;
+    info.append(element('p', 'worker-times', hours.length
+      ? dateLabel + ' · ' + hours.slice(0, 3).map((hour) => String(hour).padStart(2, '0') + ':00').join(', ') + ' GMT'
+      : 'No open slots ' + (dateLabel || 'today')));
 
     const bottom = element('div', 'card-bottom');
     bottom.append(element('span', '', (worker.skills || []).slice(0, 2).join(' · ') || 'View skills and experience'));
@@ -229,6 +239,11 @@ if (filterForm) {
     viewLink.href = profileUrl;
     viewLink.append(document.createTextNode(' '), element('b', '', '↗'));
     bottom.append(viewLink);
+    if (hours.length) {
+      const book = element('a', 'quick-book-link', 'Book →');
+      book.href = profileUrl + (filterForm.elements.date.value ? '&date=' + encodeURIComponent(filterForm.elements.date.value) : '') + '#booking-request-form';
+      bottom.append(book);
+    }
     info.append(bottom);
     card.append(info);
     return card;
@@ -246,6 +261,7 @@ if (filterForm) {
         option.textContent = category.name;
         select.append(option);
       }
+      if (params.has('category')) select.value = params.get('category');
       const legacyCategory = params.get('category');
       if (legacyCategory && !select.value) {
         const matching = data.find((category) => category.name.toLowerCase() === legacyCategory.toLowerCase());
@@ -264,9 +280,14 @@ if (filterForm) {
       category: filterForm.elements.category.value,
       minRating: filterForm.elements.minRating.value,
       availability: filterForm.elements.availability.value,
+      date: filterForm.elements.date.value,
     };
     for (const [key, value] of Object.entries(fields)) if (value) searchParams.set(key, value);
     if (filterForm.elements.verified.checked) searchParams.set('verified', 'true');
+    const shareParams = new URLSearchParams(searchParams);
+    shareParams.delete('page');
+    shareParams.delete('limit');
+    window.history.replaceState(null, '', '/workers.html?' + shareParams.toString());
     resultsMessage.hidden = false;
     resultsMessage.textContent = 'Loading professionals…';
     emptyState.hidden = true;
@@ -297,7 +318,7 @@ if (filterForm) {
     currentPage = 1;
     loadWorkers();
   });
-  filterForm.querySelectorAll('select,input[type="checkbox"]').forEach((field) => field.addEventListener('change', () => { currentPage = 1; loadWorkers(); }));
+  filterForm.querySelectorAll('select,input[type="checkbox"],input[type="date"]').forEach((field) => field.addEventListener('change', () => { currentPage = 1; loadWorkers(); }));
   document.querySelector('#sort-workers').addEventListener('change', () => { currentPage = 1; loadWorkers(); });
   previousButton.addEventListener('click', () => { currentPage -= 1; loadWorkers(); });
   nextButton.addEventListener('click', () => { currentPage += 1; loadWorkers(); });
