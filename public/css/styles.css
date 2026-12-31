@@ -418,6 +418,20 @@
 .chat-bubble.own { align-self: flex-end; background: #dcebdd; }
 .chat-bubble p { margin: 0 0 4px; white-space: pre-wrap; font-size: 13px; }
 .chat-bubble small { color: #68766c; font-size: 10px; }
+.chat-search {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #dce5d9;
+    border-radius: 8px;
+    background: white;
+    color: var(--ink);
+    font: inherit;
+    margin-bottom: 8px;
+}
+.chat-context { padding: 10px; background: #edf4e9; border-radius: 8px; font-size: 12px; line-height: 1.5; }
+.chat-typing { min-height: 16px; margin: 5px 0; color: var(--forest); font-size: 11px; }
+.chat-search-results { max-height: 180px; overflow: auto; padding: 8px; border: 1px solid #dce5d9; border-radius: 8px; }
+.chat-search-results p { font-size: 12px; padding: 5px; overflow-wrap: anywhere; }
 #chat-form { margin-top: 12px; }
 #message-badge:not(:empty) { border-radius: 20px; padding: 2px 6px; background: var(--forest); color: white; font-size: 10px; }
 @media (max-width: 800px) {

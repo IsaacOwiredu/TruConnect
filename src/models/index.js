@@ -9,4 +9,5 @@ module.exports = {
   EmailNotification: require('./email-notification.model'),
   Booking: require('./booking.model'),
   Message: require('./message.model'),
+  ChatTyping: require('./chat-typing.model'),
 };

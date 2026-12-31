@@ -1,4 +1,4 @@
-const { Booking, Message, Worker } = require('../models');
+const { Booking, ChatTyping, Message, Worker } = require('../models');
 const { notifyUser } = require('../services/notification.service');
 
 async function bookingForUser(id, user) {
@@ -31,6 +31,7 @@ async function conversations(req, res) {
     ]);
     return {
       bookingId: booking._id, status: booking.status, preferredDate: booking.preferredDate,
+      slotHour: booking.slotHour, location: booking.location, details: booking.details,
       participant: req.user.role === 'worker' ? booking.customer?.fullName || 'Customer' : booking.worker?.user?.fullName || 'Professional',
       lastMessage: last?.body || '', lastAt: last?.createdAt || booking.createdAt, unread,
     };
@@ -43,9 +44,15 @@ async function history(req, res) {
   if (!await bookingForUser(req.params.id, req.user)) return notFound(res);
   const filter = { booking: req.params.id };
   if (req.query.before) filter.createdAt = { $lt: new Date(req.query.before) };
+  if (req.query.q) {
+    const special = '^$.*+?()[]{}|' + String.fromCharCode(92);
+    const literal = [...req.query.q].map((char) => special.includes(char) ? String.fromCharCode(92) + char : char).join('');
+    filter.body = new RegExp(literal, 'i');
+  }
   const messages = await Message.find(filter).sort({ createdAt: -1, _id: -1 }).limit(100).lean();
   res.json({ data: messages.reverse().map((item) => ({
-    id: item._id, body: item.body, own: String(item.sender) === String(req.user._id), createdAt: item.createdAt, readAt: item.readAt,
+    id: item._id, body: item.body, own: String(item.sender) === String(req.user._id), createdAt: item.createdAt,
+    deliveredAt: item.deliveredAt, readAt: item.readAt,
   })) });
 }
 
@@ -58,7 +65,53 @@ async function sendMessage(req, res) {
   if (!alreadyUnread) {
     await notifyUser(recipient, 'New booking message', 'You have a new message in a booking conversation. Open your TruConnect messages to read it.');
   }
-  res.status(201).json({ data: { id: message._id, body: message.body, own: true, createdAt: message.createdAt } });
+  await ChatTyping.deleteOne({ booking: booking._id, user: req.user._id });
+  res.status(201).json({ data: { id: message._id, body: message.body, own: true, createdAt: message.createdAt, deliveredAt: null, readAt: null } });
+}
+
+async function typing(req, res) {
+  if (!await bookingForUser(req.params.id, req.user)) return notFound(res);
+  const filter = { booking: req.params.id, user: req.user._id };
+  if (req.body.active) {
+    await ChatTyping.updateOne(filter, { $set: { expiresAt: new Date(Date.now() + 5000) } }, { upsert: true });
+  } else await ChatTyping.deleteOne(filter);
+  res.json({ data: { active: req.body.active } });
+}
+
+async function stream(req, res) {
+  if (!await bookingForUser(req.params.id, req.user)) return notFound(res);
+  res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+  res.flushHeaders();
+  let closed = false;
+  let running = false;
+  let previous = '';
+  async function tick() {
+    if (closed || running) return;
+    running = true;
+    try {
+      await Message.updateMany({ booking: req.params.id, sender: { $ne: req.user._id }, deliveredAt: null }, { $set: { deliveredAt: new Date() } });
+      const [messages, typingUser] = await Promise.all([
+        Message.find({ booking: req.params.id }).sort({ createdAt: -1, _id: -1 }).limit(100).lean(),
+        ChatTyping.exists({ booking: req.params.id, user: { $ne: req.user._id }, expiresAt: { $gt: new Date() } }),
+      ]);
+      const payload = JSON.stringify({
+        messages: messages.reverse().map((item) => ({
+          id: item._id, body: item.body, own: String(item.sender) === String(req.user._id),
+          createdAt: item.createdAt, deliveredAt: item.deliveredAt, readAt: item.readAt,
+        })),
+        typing: Boolean(typingUser),
+      });
+      if (!closed && payload !== previous) {
+        res.write('event: chat\ndata: ' + payload + '\n\n');
+        previous = payload;
+      } else if (!closed) res.write(': keepalive\n\n');
+    } catch (error) {
+      if (!closed) res.end();
+    } finally { running = false; }
+  }
+  const timer = setInterval(tick, 1000);
+  res.on('close', () => { closed = true; clearInterval(timer); });
+  tick();
 }
 
 async function markRead(req, res) {
@@ -67,4 +120,4 @@ async function markRead(req, res) {
   res.json({ data: { read: true } });
 }
 
-module.exports = { conversations, history, markRead, sendMessage };
+module.exports = { conversations, history, markRead, sendMessage, stream, typing };
