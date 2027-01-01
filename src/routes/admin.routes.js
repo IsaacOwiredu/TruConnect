@@ -4,7 +4,6 @@ const { authorizeRoles, requireAuth } = require('../middleware/require-auth');
 const { csrfProtection } = require('../middleware/csrf-protection');
 const validateRequest = require('../middleware/validate-request');
 const asyncHandler = require('../middleware/async-handler');
-const { listIssues, resolveIssue } = require('../controllers/booking-admin.controller');
 const {
   createCategory,
   downloadVerificationDocument,
@@ -24,12 +23,6 @@ const {
 
 const router = express.Router();
 router.use(requireAuth, authorizeRoles('admin'));
-router.get('/booking-issues', asyncHandler(listIssues));
-router.post('/booking-issues/:id/resolve', csrfProtection, [
-  param('id').isMongoId(),
-  body('status').isIn(['completed', 'cancelled']),
-  body('resolution').isString().trim().isLength({ min: 3, max: 1000 }),
-], validateRequest, asyncHandler(resolveIssue));
 
 const pageQuery = [
   query('page').optional().isInt({ min: 1, max: 100000 }).toInt(),

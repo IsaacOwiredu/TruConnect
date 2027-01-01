@@ -5,7 +5,7 @@
   <title>Worker dashboard — TruConnect</title>
   <link rel="stylesheet" href="/css/styles.css">
   <script src="/js/api.js" defer></script><script src="/js/main.js" defer></script><script src="/js/worker-dashboard.js" defer></script>
-<script src="/js/account-deletion.js" defer></script><script src="/js/bookings.js" defer></script><script src="/js/worker-workspace.js" defer></script><script src="/js/messages.js" defer></script><script src="/js/calendar.js" defer></script></head>
+<script src="/js/account-deletion.js" defer></script><script src="/js/bookings.js" defer></script><script src="/js/worker-workspace.js" defer></script><script src="/js/messages.js" defer></script><script src="/js/calendar.js" defer></script><script src="/js/disputes.js" defer></script></head>
 <body class="dashboard-body worker-workspace">
   <aside class="dash-sidebar"><a class="brand" href="/">tru<span>connect</span><i>.</i></a><p class="dash-label">WORKSPACE</p>
     <nav aria-label="Worker navigation">
@@ -17,7 +17,8 @@
 <a class="dash-nav" href="#verification"><span>✓</span> Verification</a>
 <a class="dash-nav" href="#reviews"><span>☆</span> Public reviews</a>
 <a class="dash-nav" href="#notifications"><span>◉</span> Notifications</a>
-<a class="dash-nav" href="#account-settings"><span>⚙</span> Account settings</a><a class="dash-nav" href="#messages"><span>✉</span> Messages <b id="message-badge"></b></a></nav>
+<a class="dash-nav" href="#disputes"><span>⚑</span> Disputes</a>
+      <a class="dash-nav" href="#account-settings"><span>⚙</span> Account settings</a><a class="dash-nav" href="#messages"><span>✉</span> Messages <b id="message-badge"></b></a></nav>
     <div class="sidebar-bottom"><a href="/">← Back to website</a><a href="/login.html" data-logout>Log out</a></div>
   </aside>
   <main class="dash-main">
@@ -97,7 +98,11 @@
     <p class="form-message" role="status" aria-live="polite" hidden></p>
   </form>
 </section>
-</div>
+<section class="dash-panel" id="disputes" data-disputes="worker">
+        <div class="panel-heading"><div><p class="eyebrow">Booking support</p><h2>Disputes</h2><p class="muted">Track your booking disputes, share evidence and request a review of a decision.</p></div><button type="button" class="button button-small button-outline" data-dispute-refresh>Refresh</button></div>
+        <p class="form-message" role="status" data-dispute-message>Loading disputes…</p><div data-dispute-list></div>
+      </section>
+    </div>
   </main>
 </body>
 </html>

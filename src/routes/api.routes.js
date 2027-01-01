@@ -19,5 +19,6 @@ router.use('/v1/admin', adminRoutes);
 router.use('/v1/customer', customerRoutes);
 router.use('/v1/bookings', bookingRoutes);
 router.use('/v1/messages', messageRoutes);
+router.use('/v1/disputes', require('./dispute.routes'));
 
 module.exports = router;

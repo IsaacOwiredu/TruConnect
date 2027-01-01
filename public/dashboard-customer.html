@@ -8,7 +8,7 @@
   <script src="/js/customer-dashboard.js" defer></script><script src="/js/favorites.js" defer></script>
   <script src="/js/bookings.js" defer></script><script src="/js/customer-workspace.js" defer></script><script src="/js/calendar.js" defer></script>
   <script src="/js/account-deletion.js" defer></script>
-<script src="/js/messages.js" defer></script></head>
+<script src="/js/messages.js" defer></script><script src="/js/disputes.js" defer></script></head>
 <body class="dashboard-body customer-workspace">
   <aside class="dash-sidebar">
     <a class="brand" href="/">tru<span>connect</span><i>.</i></a>
@@ -21,6 +21,7 @@
       <a class="dash-nav" href="#saved-professionals"><span>♡</span> Saved professionals</a>
       <a class="dash-nav" href="#reviews"><span>☆</span> My reviews</a>
       <a class="dash-nav" href="#notifications"><span>◉</span> Notifications</a>
+      <a class="dash-nav" href="#disputes"><span>⚑</span> Disputes</a>
       <a class="dash-nav" href="#account-settings"><span>⚙</span> Account settings</a>
     <a class="dash-nav" href="#messages"><span>✉</span> Messages <b id="message-badge"></b></a></nav>
     <div class="sidebar-bottom"><a href="/">← Back to website</a><a href="/login.html" data-logout>Log out</a></div>
@@ -66,6 +67,10 @@
       <section class="dash-panel account-deletion" id="delete-account">
         <div class="panel-heading"><div><p class="eyebrow">Permanent action</p><h2>Delete account</h2><p class="muted">Delete your account and associated data. This cannot be undone.</p></div></div>
         <form class="dash-form compact-form" id="delete-account-form"><label>Current password<input name="password" type="password" autocomplete="current-password" required maxlength="72"></label><label class="delete-confirm"><input name="confirm" type="checkbox" required> I understand this permanently deletes my account.</label><button class="button delete-account-button" type="submit">Permanently delete account</button><p class="form-message" role="status" hidden></p></form>
+      </section>
+    <section class="dash-panel" id="disputes" data-disputes="customer">
+        <div class="panel-heading"><div><p class="eyebrow">Booking support</p><h2>Disputes</h2><p class="muted">Track your booking disputes, share evidence and request a review of a decision.</p></div><button type="button" class="button button-small button-outline" data-dispute-refresh>Refresh</button></div>
+        <p class="form-message" role="status" data-dispute-message>Loading disputes…</p><div data-dispute-list></div>
       </section>
     </div>
   </main>

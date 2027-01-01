@@ -782,3 +782,10 @@
     object-position: center;
     background: transparent;
 }
+.dispute-card { padding: 20px 0; }
+.dispute-timeline { list-style: none; margin: 16px 0; padding: 0 0 0 16px; border-left: 2px solid #dce6d8; }
+.dispute-timeline li { padding: 8px 0 8px 12px; }
+.dispute-timeline small { display: block; margin-top: 4px; }
+.dispute-action { margin: 10px 0; padding: 10px 14px; background: #f5f7f2; border-radius: 6px; }
+.dispute-action summary { cursor: pointer; color: #21634f; font-size: 12px; font-weight: 650; }
+.dispute-form { margin-top: 14px; }

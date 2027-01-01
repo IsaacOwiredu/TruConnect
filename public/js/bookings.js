@@ -297,6 +297,23 @@
           (reason, control) => customerAction(booking.id, 'issue', { reason }, control));
         card.append(button('Raise an issue', () => { form.hidden = !form.hidden; }), form);
       }
+      if (isWorker && ['in_progress', 'awaiting_confirmation'].includes(booking.status)) {
+        const form = reasonForm('Describe the issue for admin review', 10, async (reason, submit) => {
+          submit.disabled = true;
+          try {
+            await api.request('/api/v1/disputes/bookings/' + booking.id, {
+              method: 'POST', csrf: true, body: JSON.stringify({ reason }),
+            });
+            await load();
+            api.message(message, 'Dispute opened. Follow updates in Disputes.');
+          } catch (error) { api.message(message, error.message, true); }
+          finally { submit.disabled = false; }
+        });
+        card.append(button('Raise an issue', () => { form.hidden = !form.hidden; }), form);
+      }
+      if (booking.status === 'disputed') {
+        card.append(button('View dispute', () => { location.hash = 'disputes'; }));
+      }
       if (!isWorker && booking.status === 'completed' && !booking.reviewed) {
         const form = reviewForm(booking.id);
         card.append(button('Review professional', () => { form.hidden = !form.hidden; }), form);
@@ -304,8 +321,8 @@
       if (!isWorker && ['pending', 'accepted'].includes(booking.status)) {
         const form = rescheduleForm(booking);
         card.append(button('Reschedule', () => { form.hidden = !form.hidden; }), form);
-        const form = reasonForm('Cancellation reason', 3, (reason, control) => cancel(booking.id, control, reason));
-        card.append(button('Cancel booking', () => { form.hidden = !form.hidden; }), form);
+        const cancelForm = reasonForm('Cancellation reason', 3, (reason, control) => cancel(booking.id, control, reason));
+        card.append(button('Cancel booking', () => { cancelForm.hidden = !cancelForm.hidden; }), cancelForm);
       }
       list.append(card);
     }

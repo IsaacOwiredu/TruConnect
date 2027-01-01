@@ -36,7 +36,7 @@ router.patch('/:id', authorizeRoles('worker'), csrfProtection, [
 router.post('/:id/confirm', authorizeRoles('customer'), csrfProtection, [param('id').isMongoId()], validateRequest, asyncHandler(require('../controllers/booking.controller').confirmBooking));
 router.post('/:id/issue', authorizeRoles('customer'), csrfProtection, [
   param('id').isMongoId(), body('reason').isString().trim().isLength({ min: 10, max: 2000 }),
-], validateRequest, asyncHandler(require('../controllers/booking.controller').raiseIssue));
+], validateRequest, asyncHandler(require('../controllers/dispute.controller').report));
 router.post('/:id/review', authorizeRoles('customer'), csrfProtection, [
   param('id').isMongoId(),
   ...scoreValidation(),

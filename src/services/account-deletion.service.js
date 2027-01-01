@@ -1,6 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { Booking, ChatTyping, EmailNotification, Favorite, Message, Report, Review, User, VerificationRequest, Worker } = require('../models');
+const { Booking, ChatTyping, Dispute, DisputeAttachment, EmailNotification, Favorite, Message, Report, Review, User, VerificationRequest, Worker } = require('../models');
 const { getPrivateDirectory } = require('./verification.service');
 
 async function removeStoredFile(directory, name) {
@@ -21,6 +21,10 @@ async function deleteAccount(userId) {
   await EmailNotification.deleteMany({ user: userId });
   const bookingFilter = { $or: [{ customer: userId }, ...(workerId ? [{ worker: workerId }] : [])] };
   const bookingIds = await Booking.find(bookingFilter).distinct('_id');
+  const disputeIds = await Dispute.find({ booking: { $in: bookingIds } }).distinct('_id');
+  await DisputeAttachment.deleteMany({ dispute: { $in: disputeIds } });
+  await Dispute.deleteMany({ _id: { $in: disputeIds } });
+  await Dispute.updateMany({ 'history.actor': userId }, { $set: { 'history.$[entry].actor': null } }, { arrayFilters: [{ 'entry.actor': userId }] });
   await Message.deleteMany({ booking: { $in: bookingIds } });
   await ChatTyping.deleteMany({ booking: { $in: bookingIds } });
   await Booking.deleteMany(bookingFilter);
