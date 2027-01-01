@@ -1,0 +1,27 @@
+.analytics-panel { scroll-margin-top: 76px; }
+.analytics-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px; border: 1px solid #e0e7dd; border-radius: 9px; background: #f7f9f5; }
+.analytics-filters label { display: grid; gap: 6px; color: #40574b; font-size: 11px; font-weight: 650; }
+.analytics-filters input, .analytics-filters select { min-height: 38px; padding: 8px 10px; border: 1px solid #d5dfd4; border-radius: 5px; background: white; color: #243c30; font: inherit; }
+.analytics-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin: 18px 0; }
+.analytics-summary article { display: grid; align-content: start; gap: 6px; padding: 15px; border: 1px solid #dfe7dc; border-radius: 9px; background: #fff; }
+.analytics-summary small { color: #526258; font-weight: 650; font-size: 11px; }
+.analytics-summary strong { color: #195740; font-size: 24px; line-height: 1.15; }
+.analytics-summary span { color: #647469; font-size: 10px; }
+.analytics-block { min-width: 0; margin-top: 14px; padding: 17px; border: 1px solid #dfe7dc; border-radius: 9px; background: #fff; }
+.analytics-block h3 { margin: 0 0 5px; color: #244536; font-size: 16px; }
+.analytics-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.analytics-chart > svg { display: block; width: 100%; max-height: 330px; }
+.analytics-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0 12px; }
+.analytics-legend span { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #40574b; }
+.analytics-chart details summary { cursor: pointer; color: #21634f; font-size: 11px; font-weight: 650; }
+.analytics-bar { margin-top: 12px; }
+.analytics-bar > div { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #40574b; }
+.analytics-bar progress { display: block; width: 100%; height: 9px; margin-top: 5px; accent-color: #237459; }
+.analytics-footnote { margin-top: 14px; }
+#analytics-export[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+@media (max-width: 760px) {
+  .analytics-columns { grid-template-columns: 1fr; gap: 0; }
+  .analytics-filters { align-items: stretch; }
+  .analytics-filters label { flex: 1 1 130px; }
+  .analytics-block { padding: 12px; }
+}

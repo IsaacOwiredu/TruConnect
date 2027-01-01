@@ -7,8 +7,9 @@ async function ensureDispute(booking, actor) {
   try {
     return await Dispute.findOneAndUpdate({ booking: booking._id }, { $setOnInsert: {
       customer: booking.customer, workerUser: worker.user, reason: booking.issueReason,
+      createdAt: booking.updatedAt || new Date(), updatedAt: booking.updatedAt || new Date(),
       history: [{ kind: 'reported', actor: actor || booking.customer, text: booking.issueReason, createdAt: booking.updatedAt || new Date() }],
-    } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
+    } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, timestamps: false });
   } catch (error) {
     if (error.code === 11000) return Dispute.findOne({ booking: booking._id });
     throw error;
@@ -16,7 +17,12 @@ async function ensureDispute(booking, actor) {
 }
 
 async function importOpenDisputes() {
-  const cursor = Booking.find({ status: 'disputed', issueReason: { $type: 'string' } }).lean().cursor();
+  const cursor = Booking.aggregate([
+    { $match: { status: 'disputed', issueReason: { $type: 'string' } } },
+    { $lookup: { from: Dispute.collection.name, localField: '_id', foreignField: 'booking', as: 'existingDispute' } },
+    { $match: { existingDispute: { $size: 0 } } },
+    { $project: { existingDispute: 0 } },
+  ]).cursor();
   for await (const booking of cursor) await ensureDispute(booking);
 }
 

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Professional profile — TruConnect</title><link rel="stylesheet" href="/css/styles.css"><script src="/js/api.js" defer></script><script src="/js/main.js" defer></script><script src="/js/worker-profile.js" defer></script><script src="/js/favorites.js" defer></script><script src="/js/bookings.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Professional profile — TruConnect</title><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/customer-profile-actions.css"><script src="/js/api.js" defer></script><script src="/js/main.js" defer></script><script src="/js/worker-profile.js" defer></script><script src="/js/favorites.js" defer></script><script src="/js/bookings.js" defer></script></head>
 <body>
   <header class="site-header"><a class="brand" href="/">tru<span>connect</span><i>.</i></a><nav class="main-nav"><a href="/workers.html">Find a professional</a><a href="/#how">How it works</a><a href="/login.html">Log in</a><a class="button button-small" href="/register.html">Join TruConnect <span>↗</span></a></nav><button class="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button></header>
   <main class="profile-page">
@@ -15,18 +15,34 @@
           <section class="profile-section"><p class="eyebrow">A little about me</p><h2 id="profile-tagline"></h2><p id="profile-description"></p><p id="profile-experience"></p></section>
           <section class="profile-section"><p class="eyebrow">What I can help with</p><div class="skill-tags" id="profile-skills"></div></section>
           <section class="profile-section"><div class="section-row"><div><p class="eyebrow">From the community</p><h2>Reviews <span class="rating" id="profile-review-heading"></span></h2></div></div><div id="rating-breakdown" class="rating-breakdown"></div><div id="profile-reviews"></div></section>
-          <section class="profile-section customer-actions" id="customer-actions" hidden>
-            <p class="eyebrow">Request a service</p><h2>Book this professional</h2>
-            <form id="booking-request-form" class="profile-form">
-              <label>Job details<textarea name="details" minlength="10" maxlength="2000" required placeholder="Describe the work you need"></textarea></label>
-              <label>Job location<input name="location" minlength="3" maxlength="250" required placeholder="Town or address"></label>
-              <label>Preferred date (Ghana time)<input name="preferredDate" type="date" required></label>
-              <label>Available time<select name="slotHour" required disabled><option value="">Choose a date first</option></select></label>
-              <button class="button" type="submit">Send booking request</button>
-              <p class="form-message" role="status" hidden></p>
-            </form>
-            <p class="eyebrow">Share your experience</p><h2>Review a completed booking</h2><p class="muted">After your job is completed, leave a review from <a class="text-link" href="/dashboard-customer.html#bookings">My bookings</a>.</p>
-            <details class="report-details"><summary>Report this professional</summary><form id="report-form" class="profile-form"><label>Reason<select name="reason" required><option value="">Choose a reason</option><option value="misrepresentation">Misrepresentation</option><option value="conduct">Conduct</option><option value="spam">Spam</option><option value="safety">Safety concern</option><option value="other">Other</option></select></label><label>What happened?<textarea name="details" minlength="10" maxlength="2000" required></textarea></label><button class="button button-outline" type="submit">Send report</button><p class="form-message" id="report-message" role="status" hidden></p></form></details>
+          <section class="customer-actions" id="customer-actions" hidden>
+            <div class="customer-action-card booking-card">
+              <div class="customer-action-heading">
+                <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg></span>
+                <div><p class="eyebrow">Request a service</p><h2>Book this professional</h2></div>
+              </div>
+              <p class="action-intro">Tell the professional what you need and choose an available time.</p>
+              <form id="booking-request-form" class="customer-action-form">
+                <label class="action-full">Job details<textarea name="details" minlength="10" maxlength="2000" rows="4" required placeholder="Describe the work you need, including any useful details"></textarea></label>
+                <label class="action-full">Job location<input name="location" minlength="3" maxlength="250" required placeholder="Town or address"></label>
+                <label>Preferred date<input name="preferredDate" type="date" required><small>Ghana time (GMT)</small></label>
+                <label>Available time<select name="slotHour" required disabled><option value="">Choose a date first</option></select><small>Times update when you select a date.</small></label>
+                <div class="action-full action-submit"><button class="button" type="submit">Send booking request <span aria-hidden="true">→</span></button></div>
+                <p class="form-message action-full" role="status" hidden></p>
+              </form>
+            </div>
+            <div class="customer-action-card review-action-card">
+              <div class="customer-action-heading">
+                <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2-4.5-4.4 6.2-.9z"/></svg></span>
+                <div><p class="eyebrow">Share your experience</p><h2>Review a completed booking</h2></div>
+              </div>
+              <p class="action-intro">Once your job is completed, share your experience from your bookings.</p>
+              <a class="text-link" href="/dashboard-customer.html#bookings">Go to My bookings →</a>
+            </div>
+            <details class="customer-action-card report-details">
+              <summary><span><strong>Report this professional</strong><small>Share a concern with the TruConnect team.</small></span><span class="report-chevron" aria-hidden="true">⌄</span></summary>
+              <form id="report-form" class="customer-action-form"><label class="action-full">Reason<select name="reason" required><option value="">Choose a reason</option><option value="misrepresentation">Misrepresentation</option><option value="conduct">Conduct</option><option value="spam">Spam</option><option value="safety">Safety concern</option><option value="other">Other</option></select></label><label class="action-full">What happened?<textarea name="details" minlength="10" maxlength="2000" rows="4" required placeholder="Describe your concern"></textarea></label><div class="action-full"><button class="button button-outline" type="submit">Send report</button></div><p class="form-message action-full" id="report-message" role="status" hidden></p></form>
+            </details>
           </section>
         </div>
         <aside class="profile-sidebar"><div class="side-card"><p class="eyebrow">Quick details</p><p>⌖ <span><strong>Based in</strong><br><span id="profile-location"></span></span></p><p>✳ <span><strong>Experience</strong><br><span id="profile-years"></span></span></p><p>◷ <span><strong>Availability</strong><br><span id="profile-availability"></span></span></p><p>✓ <span><strong>Verification</strong><br><span id="profile-verification-detail"></span></span></p></div><p class="profile-disclaimer">Contact details are shared directly by the professional. Agree on the work and price before it begins.</p><p id="contact-status" class="muted"></p></aside>

@@ -5,6 +5,15 @@
     let version = 0;
     async function refresh() {
       const current = ++version;
+      const hint = select.parentElement.querySelector('small');
+      if (hint) hint.textContent = 'Times update when you select a date.';
+      if (!date.value) {
+        const placeholder = api.el('option', 'Choose a date first');
+        placeholder.value = '';
+        select.replaceChildren(placeholder);
+        select.disabled = true;
+        return;
+      }
       select.replaceChildren(api.el('option', 'Loading times…'));
       select.firstChild.value = '';
       select.disabled = true;
@@ -12,6 +21,10 @@
       try {
         const { data } = await api.request('/api/v1/bookings/slots/' + encodeURIComponent(workerId) + '?date=' + encodeURIComponent(date.value));
         if (current !== version) return;
+        const reasons = { unavailable: 'This professional is currently unavailable.', blocked: 'This date is blocked by the professional.',
+          non_working_day: 'The professional does not work on this day. Choose another date.',
+          past_date: 'Choose today or a future date.', no_remaining_slots: 'No remaining times on this date. Choose another date.' };
+        if (hint) hint.textContent = data.hours.length ? 'Times are in Ghana time (GMT).' : (reasons[data.reason] || 'Choose another date.');
         const placeholder = api.el('option', data.hours.length ? 'Choose a time' : 'No available times');
         placeholder.value = '';
         select.replaceChildren(placeholder, ...data.hours.map((hour) => {
@@ -24,6 +37,7 @@
         if (current === version) {
           select.replaceChildren(api.el('option', 'Could not load times'));
           select.firstChild.value = '';
+          if (hint) hint.textContent = 'Could not load times. Change the date to try again.';
         }
       }
     }

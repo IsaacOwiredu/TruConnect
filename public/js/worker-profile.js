@@ -10,7 +10,7 @@
     const list = document.querySelector('#profile-reviews');
     list.replaceChildren();
     if (!reviews.length) {
-      list.append(api.el('p', 'No approved reviews yet. Be the first customer to share your experience.'));
+      list.append(api.el('p', 'No reviews yet. Customer feedback will appear here after a completed booking and approval.', 'review-empty'));
       return;
     }
     reviews.forEach((review) => {

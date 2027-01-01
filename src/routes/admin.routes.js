@@ -30,6 +30,7 @@ const pageQuery = [
 ];
 
 router.get('/metrics', asyncHandler(getMetrics));
+router.get('/analytics', asyncHandler(require('../controllers/admin-analytics.controller').analytics));
 router.get('/activity', asyncHandler(getActivity));
 router.get('/users', [
   ...pageQuery,

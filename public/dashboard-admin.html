@@ -4,11 +4,12 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin dashboard — TruConnect</title>
   <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/admin-analytics.css">
   <script src="/js/api.js" defer></script><script src="/js/main.js" defer></script><script src="/js/admin-dashboard.js" defer></script>
-<script src="/js/account-deletion.js" defer></script><script src="/js/disputes.js" defer></script></head>
+<script src="/js/account-deletion.js" defer></script><script src="/js/disputes.js" defer></script><script src="/js/admin-analytics.js" defer></script></head>
 <body class="dashboard-body admin-body">
   <aside class="dash-sidebar"><a class="brand" href="/">tru<span>connect</span><i>.</i></a><p class="dash-label">ADMINISTRATION</p>
-    <nav><a class="dash-nav active" href="/dashboard-admin.html"><span>◫</span> Overview</a><a class="dash-nav" href="#users"><span>♙</span> Users</a><a class="dash-nav" href="#verifications"><span>✓</span> Verifications</a><a class="dash-nav" href="#disputes"><span>▣</span> Disputes</a><a class="dash-nav" href="#reports"><span>⚑</span> Reports</a><a class="dash-nav" href="#reviews"><span>☆</span> Reviews</a><a class="dash-nav" href="#categories"><span>▦</span> Categories</a><a class="dash-nav" href="#delete-account"><span>⚙</span> Account settings</a></nav>
+    <nav><a class="dash-nav active" href="/dashboard-admin.html"><span>◫</span> Overview</a><a class="dash-nav" href="#analytics"><span>▥</span> Analytics &amp; reports</a><a class="dash-nav" href="#users"><span>♙</span> Users</a><a class="dash-nav" href="#verifications"><span>✓</span> Verifications</a><a class="dash-nav" href="#disputes"><span>▣</span> Disputes</a><a class="dash-nav" href="#reports"><span>⚑</span> Reports</a><a class="dash-nav" href="#reviews"><span>☆</span> Reviews</a><a class="dash-nav" href="#categories"><span>▦</span> Categories</a><a class="dash-nav" href="#delete-account"><span>⚙</span> Account settings</a></nav>
     <div class="sidebar-bottom"><a href="/">← Back to website</a><a href="/login.html" data-logout>Log out</a></div>
   </aside>
   <main class="dash-main" id="admin-dashboard">
@@ -24,6 +25,28 @@
         <article><span class="stat-icon">⚑</span><small>OPEN REPORTS</small><strong id="admin-reports-count">—</strong><span>Reported accounts</span></article>
         <article><span class="stat-icon">↺</span><small>REJECTED REQUESTS</small><strong id="admin-rejected-count">—</strong><span>Verification requests</span></article>
       </div>
+      <section class="dash-panel admin-panel analytics-panel" id="analytics">
+        <div class="panel-heading"><div><p class="eyebrow">Platform insights</p><h2>Analytics &amp; reports</h2><p class="muted">Explore registrations, bookings, services and dispute outcomes.</p></div><a class="button button-small button-outline" id="analytics-export" aria-disabled="true">Export CSV ↓</a></div>
+        <form class="analytics-filters" id="analytics-filters">
+          <label>Reporting period<select name="preset"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option><option value="custom">Custom range</option></select></label>
+          <label>From (UTC)<input name="start" type="date" required></label>
+          <label>To (UTC)<input name="end" type="date" required></label>
+          <label>Chart interval<select name="unit"><option value="">Automatic</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select></label>
+          <button type="submit" class="button button-small">Apply filters</button>
+        </form>
+        <p class="form-message" id="analytics-message" role="status" aria-live="polite">Loading analytics…</p>
+        <div class="analytics-summary" id="analytics-summary"></div>
+        <div class="analytics-block"><h3>Growth trends</h3><p class="muted">New accounts and booking requests within the selected dates.</p><div id="analytics-chart" class="analytics-chart"></div></div>
+        <div class="analytics-columns">
+          <div class="analytics-block"><h3>Booking outcomes</h3><div id="analytics-bookings"></div></div>
+          <div class="analytics-block"><h3>Popular services</h3><p class="muted">Booking requests by the worker’s current categories.</p><div id="analytics-services"></div></div>
+        </div>
+        <div class="analytics-block"><h3>Dispute overview</h3><div id="analytics-disputes"></div><h4>Decisions</h4><div id="analytics-decisions"></div></div>
+        <div class="analytics-block"><h3>Worker performance</h3><p class="muted">Top 10 workers by completed bookings in the selected booking cohort. Ratings use approved reviews created in the period.</p>
+          <div class="dash-table-wrap"><table class="dash-table"><thead><tr><th>Worker</th><th>Bookings</th><th>Completed</th><th>Completion</th><th>Disputes</th><th>Rating</th><th>Avg. response</th></tr></thead><tbody id="analytics-workers"></tbody></table></div>
+        </div>
+        <p class="muted analytics-footnote">Booking outcomes reflect current statuses for bookings created in the period. Active accounts and open disputes are current totals. Response timing is available for newly tracked responses.</p>
+      </section>
       <section class="dash-panel admin-panel" id="verifications"><div class="panel-heading"><div><p class="eyebrow">Needs your attention</p><h2>Verification requests</h2><p class="muted">Documents are private and available only to administrators.</p></div><label class="admin-filter" for="verification-status-filter">Show <select id="verification-status-filter"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All requests</option></select></label></div><div class="dash-table-wrap"><table class="dash-table"><thead><tr><th>Worker</th><th>Email</th><th>Submitted</th><th>Evidence</th><th>Documents</th><th>Status / decision</th></tr></thead><tbody id="verification-rows"><tr><td colspan="6">Loading requests…</td></tr></tbody></table></div><div class="table-pagination" id="verification-pagination"></div></section>
       <section class="dash-panel admin-panel" id="reviews"><div class="panel-heading"><div><p class="eyebrow">Community feedback</p><h2>Review moderation</h2><p class="muted">Only approved reviews are shown on public worker profiles.</p></div><label class="admin-filter" for="review-status-filter">Show <select id="review-status-filter"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="hidden">Hidden</option><option value="all">All reviews</option></select></label></div><div class="dash-table-wrap"><table class="dash-table"><thead><tr><th>Customer</th><th>Worker</th><th>Rating</th><th>Review</th><th>Status / decision</th></tr></thead><tbody id="review-rows"><tr><td colspan="5">Loading reviews…</td></tr></tbody></table></div><div class="table-pagination" id="review-pagination"></div></section>
       <section class="dash-panel admin-panel" id="reports"><div class="panel-heading"><div><p class="eyebrow">Community safety</p><h2>Reports</h2></div><label class="admin-filter" for="report-status-filter">Show <select id="report-status-filter"><option value="open">Open</option><option value="reviewing">Under review</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option><option value="all">All reports</option></select></label></div><div class="dash-table-wrap"><table class="dash-table"><thead><tr><th>Reported account</th><th>Reason</th><th>Details</th><th>Reported by</th><th>Status</th><th>Actions</th></tr></thead><tbody id="report-rows"><tr><td colspan="6">Loading reports…</td></tr></tbody></table></div><div class="table-pagination" id="report-pagination"></div></section>

@@ -27,7 +27,8 @@ const workerSchema = new mongoose.Schema({
     default: 'available',
   },
   calendar: {
-    weekly: { type: [Number], default: [] },
+    weekly: { type: [Number], default: [1, 2, 3, 4, 5, 6] },
+    configured: { type: Boolean, default: false },
     startHour: { type: Number, default: 9, min: 0, max: 23 },
     endHour: { type: Number, default: 17, min: 1, max: 24 },
     blockedDates: { type: [String], default: [] },

@@ -3,6 +3,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { Review, ServiceCategory, Worker } = require('../models');
+const { DEFAULT_WEEKLY } = require('./calendar.service');
 
 const publicProfileImageDirectory = path.resolve(__dirname, '../../public/uploads/profiles');
 
@@ -58,7 +59,11 @@ function profilePipeline(workerId, filters = {}) {
       { $set: { availableHours: { $cond: [
         { $and: [
           { $eq: ['$availability', 'available'] },
-          { $in: [day, { $ifNull: ['$calendar.weekly', []] }] },
+          { $in: [day, { $cond: [
+            { $and: [{ $ne: [{ $ifNull: ['$calendar.configured', false] }, true] },
+              { $eq: [{ $size: { $ifNull: ['$calendar.weekly', []] } }, 0] }] },
+            DEFAULT_WEEKLY, { $ifNull: ['$calendar.weekly', []] },
+          ] }] },
           { $not: [{ $in: [date, { $ifNull: ['$calendar.blockedDates', []] }] }] },
         ] },
         { $filter: { input: { $range: [0, 24] }, as: 'hour', cond: { $and: [

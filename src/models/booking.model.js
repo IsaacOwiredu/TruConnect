@@ -9,6 +9,8 @@ const schema = new mongoose.Schema({
   slotHour: { type: Number, min: 0, max: 23 },
   activeSlot: { type: String },
   reminderSent: { type: Boolean, default: false },
+  requestedAt: Date,
+  respondedAt: Date,
   status: { type: String, enum: ['pending', 'accepted', 'in_progress', 'awaiting_confirmation', 'disputed', 'declined', 'completed', 'cancelled'], default: 'pending', index: true },
   cancellationReason: { type: String, trim: true, maxlength: 1000 },
   issueReason: { type: String, trim: true, maxlength: 2000 },

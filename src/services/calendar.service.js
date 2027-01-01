@@ -1,5 +1,14 @@
 const { Booking } = require('../models');
 const { notifyUser } = require('./notification.service');
+const DEFAULT_WEEKLY = [1, 2, 3, 4, 5, 6];
+
+function effectiveCalendar(worker) {
+  const calendar = worker.calendar || {};
+  const weekly = calendar.weekly || [];
+  return { weekly: weekly.length || calendar.configured ? weekly : [...DEFAULT_WEEKLY],
+    startHour: calendar.startHour ?? 9, endHour: calendar.endHour ?? 17,
+    blockedDates: calendar.blockedDates || [] };
+}
 
 function today() {
   return new Date().toISOString().slice(0, 10);
@@ -14,7 +23,7 @@ function validDate(date) {
 function allowedHour(worker, date, hour) {
   if (!validDate(date) || date < today() || !Number.isInteger(hour) || hour < 0 || hour > 23) return false;
   if (Date.parse(date + 'T00:00:00Z') + hour * 3600000 <= Date.now()) return false;
-  const calendar = worker.calendar;
+  const calendar = effectiveCalendar(worker);
   const day = new Date(date + 'T00:00:00Z').getUTCDay();
   return Boolean(worker.availability === 'available' && calendar?.weekly?.includes(day)
     && !calendar.blockedDates?.includes(date) && hour >= calendar.startHour && hour < calendar.endHour);
@@ -30,6 +39,16 @@ async function availableSlots(worker, date) {
     .select('slotHour').lean()).map((item) => item.slotHour));
   return Array.from({ length: 24 }, (_, hour) => hour)
     .filter((hour) => allowedHour(worker, date, hour) && !reserved.has(hour));
+}
+
+async function slotAvailability(worker, date) {
+  const calendar = effectiveCalendar(worker);
+  if (!validDate(date) || date < today()) return { hours: [], reason: 'past_date' };
+  if (worker.availability !== 'available') return { hours: [], reason: 'unavailable' };
+  if (calendar.blockedDates.includes(date)) return { hours: [], reason: 'blocked' };
+  if (!calendar.weekly.includes(new Date(date + 'T00:00:00Z').getUTCDay())) return { hours: [], reason: 'non_working_day' };
+  const hours = await availableSlots(worker, date);
+  return { hours, reason: hours.length ? null : 'no_remaining_slots' };
 }
 
 async function sendReminders() {
@@ -69,4 +88,4 @@ function startCalendarReminders() {
   return async () => { clearInterval(timer); if (running) await running; };
 }
 
-module.exports = { allowedHour, availableSlots, slotKey, today, validDate, startCalendarReminders };
+module.exports = { allowedHour, availableSlots, slotAvailability, effectiveCalendar, DEFAULT_WEEKLY, slotKey, today, validDate, startCalendarReminders };

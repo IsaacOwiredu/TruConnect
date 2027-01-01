@@ -7,7 +7,7 @@ const validateRequest = require('../middleware/validate-request');
 const { getMyProfile, getWorker, getWorkerReviews, listWorkers, submitReview, updateMyProfile, updateMyProfileImage } = require('../controllers/worker.controller');
 const { reportWorker } = require('../controllers/report.controller');
 const { listNotifications, readNotifications, updateCustomerName } = require('../controllers/customer.controller');
-const { validDate } = require('../services/calendar.service');
+const { validDate, effectiveCalendar } = require('../services/calendar.service');
 const { scoreValidation } = require('../services/review-rating.service');
 const { replyToReview } = require('../controllers/review-reply.controller');
 const { Worker } = require('../models');
@@ -37,7 +37,7 @@ router.put('/me/reviews/:id/reply', requireAuth, authorizeRoles('worker'), csrfP
 router.get('/me/calendar', requireAuth, authorizeRoles('worker'), asyncHandler(async (req, res) => {
   const worker = await Worker.findOne({ user: req.user._id }).select('calendar').lean();
   if (!worker) return res.status(404).json({ error: { message: 'Worker profile not found.' } });
-  res.json({ data: worker.calendar || { weekly: [], startHour: 9, endHour: 17, blockedDates: [] } });
+  res.json({ data: effectiveCalendar(worker) });
 }));
 router.put('/me/calendar', requireAuth, authorizeRoles('worker'), csrfProtection, [
   body('weekly').isArray({ max: 7 }),
@@ -50,7 +50,7 @@ router.put('/me/calendar', requireAuth, authorizeRoles('worker'), csrfProtection
 ], validateRequest, asyncHandler(async (req, res) => {
   const { weekly, startHour, endHour, blockedDates } = req.body;
   const worker = await Worker.findOneAndUpdate({ user: req.user._id }, {
-    $set: { calendar: { weekly: [...new Set(weekly)], startHour, endHour, blockedDates: [...new Set(blockedDates)] } },
+    $set: { calendar: { weekly: [...new Set(weekly)], startHour, endHour, blockedDates: [...new Set(blockedDates)], configured: true } },
   }, { returnDocument: 'after', runValidators: true }).select('calendar').lean();
   if (!worker) return res.status(404).json({ error: { message: 'Worker profile not found.' } });
   res.json({ data: worker.calendar });

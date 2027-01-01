@@ -1,6 +1,6 @@
 const { Booking, Review, User, Worker } = require('../models');
 const { notifyUser } = require('../services/notification.service');
-const { allowedHour, availableSlots, slotKey, validDate } = require('../services/calendar.service');
+const { allowedHour, slotAvailability, slotKey, validDate } = require('../services/calendar.service');
 const { averageScore, scoreValues } = require('../services/review-rating.service');
 
 function missing(res) {
@@ -62,7 +62,7 @@ async function getSlots(req, res) {
   const worker = await Worker.findById(req.params.id).lean();
   if (!worker || !await User.exists({ _id: worker.user, role: 'worker', accountStatus: 'active' })) return missing(res);
   if (!validDate(req.query.date)) return res.status(400).json({ error: { code: 'INVALID_DATE', message: 'Choose a valid date.' } });
-  res.json({ data: { date: req.query.date, hours: await availableSlots(worker, req.query.date), timeZone: 'UTC' } });
+  res.json({ data: { date: req.query.date, ...await slotAvailability(worker, req.query.date), timeZone: 'UTC' } });
 }
 
 async function rescheduleBooking(req, res) {
@@ -75,7 +75,7 @@ async function rescheduleBooking(req, res) {
   try {
     const updated = await Booking.findOneAndUpdate(
       { _id: booking._id, customer: req.user._id, status: { $in: ['pending', 'accepted'] }, updatedAt: booking.updatedAt },
-      { $set: { preferredDate: req.body.preferredDate, slotHour: req.body.slotHour, activeSlot: key, status: 'pending', reminderSent: false } },
+      { $set: { preferredDate: req.body.preferredDate, slotHour: req.body.slotHour, activeSlot: key, status: 'pending', reminderSent: false, requestedAt: new Date() }, $unset: { respondedAt: 1 } },
       { returnDocument: 'after' },
     );
     if (!updated) return slotUnavailable(res);
@@ -93,7 +93,7 @@ async function updateBooking(req, res) {
   const from = { accepted: 'pending', declined: 'pending', in_progress: 'accepted', awaiting_confirmation: 'in_progress' }[req.body.status];
   const booking = await Booking.findOneAndUpdate(
     { _id: req.params.id, worker: worker._id, status: from },
-    { $set: { status: req.body.status, ...(req.body.status === 'declined' ? { cancellationReason: req.body.reason } : {}) }, ...(req.body.status === 'declined' ? { $unset: { activeSlot: 1 } } : {}) }, { returnDocument: 'after' },
+    { $set: { status: req.body.status, ...(['accepted', 'declined'].includes(req.body.status) ? { respondedAt: new Date() } : {}), ...(req.body.status === 'declined' ? { cancellationReason: req.body.reason } : {}) }, ...(req.body.status === 'declined' ? { $unset: { activeSlot: 1 } } : {}) }, { returnDocument: 'after' },
   ).lean();
   if (!booking) return res.status(409).json({ error: { code: 'BOOKING_STATE_CHANGED', message: 'This booking cannot be updated in its current state.' } });
   await notifyUser(booking.customer, 'Booking updated',
